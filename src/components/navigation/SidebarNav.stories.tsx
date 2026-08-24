@@ -51,7 +51,21 @@ const meta: Meta<typeof SidebarNav> = {
     fullBleed: true,
     docs: {
       description: {
-        component: `Your app's primary navigation, with an optional contextual secondary panel alongside it. Without \`subNav\` this renders the collapsing/expanding primary drawer alone - a permanent drawer toggling between two widths (icon and text, or just icon) on normal screen sizes, and a temporary (overlaid) drawer on smaller screens. With \`subNav\`, SidebarNav also owns the responsive coordination between the two panels: on mobile only one drawer is visible at a time - opening the secondary panel drills in and hides the primary sidebar, and a back affordance drills back out. On desktop both panels are shown side by side. Which primary item a secondary panel belongs to (e.g. "Setup" having its own sub-navigation) is entirely up to the consumer - SidebarNav only owns the responsive mechanics, not when the panel opens.`,
+        component: `A collapsing/expanding sidebar for your app's primary navigation, with an optional contextual secondary panel alongside it.
+
+- **\`topSpacing\`/\`bottomSpacing\`**: the space above and below the drawers/panels. \`topSpacing\` defaults to the MUI Toolbar height, to leave room for a fixed app bar; set \`topSpacing={0}\` if there's no app bar, or content is pushed down by an empty gap.
+- **Without \`subNav\`**: renders the primary drawer alone. For normal screen sizes, the implementation uses MUI's permanent drawer toggling between two widths, showing either icon and text or just icon. For smaller screens, we use the temporary variant instead.
+- **With \`subNav\`**: SidebarNav also owns the responsive coordination between the primary drawer and a secondary panel. On mobile only one drawer is visible at a time: opening the secondary panel drills in and hides the primary sidebar, with a back affordance to drill back out. On desktop both panels are shown side by side. Which primary item a secondary panel belongs to (e.g. "Setup" having its own sub-navigation) is entirely up to the consumer — SidebarNav only owns the responsive mechanics, not when the panel opens.
+
+**Using an AppBar**
+- Render your \`AppBar\` as a sibling of SidebarNav, with \`position="fixed"\` and a \`zIndex\` above \`theme.zIndex.drawer\` — MUI wants to draw a Drawer above everything else otherwise.
+- Leave \`topSpacing\` unset so SidebarNav's drawers/panels line up below a Toolbar-height app bar, or set it to your app bar's height if it differs.
+- Wire the AppBar's own menu button to toggle \`open\`, as shown in \`WithAppBar\`.
+
+**Using SubNav**
+- Only pass \`subNav\` for the primary items that actually have their own sub-navigation. Most items can have none.
+- Drive \`subNavOpen\`/\`setSubNavOpen\` from whichever primary item is currently selected (see \`WithAppBarAndSubNav\`), not from SidebarNav itself. It only owns the responsive mechanics, not when the panel opens.
+- Use \`SubNav\`'s own \`beforeNavSlot\`/\`afterNavSlot\`/\`footerSlot\` for content like search or quick actions inside the secondary panel, rather than reaching into its internals.`,
       },
       story: {
         height: "600px",
@@ -91,7 +105,12 @@ export const NormalLinks: Story = {
     const [open, setOpen] = React.useState(true);
     return (
       <Box sx={{ display: "flex", minHeight: "100%" }}>
-        <SidebarNav navigation={standardLinks} open={open} setOpen={setOpen} />
+        <SidebarNav
+          navigation={standardLinks}
+          open={open}
+          setOpen={setOpen}
+          topSpacing={0}
+        />
         <Box sx={{ p: 2 }}>
           <IconButton onClick={() => setOpen(!open)}>
             <MenuIcon />
@@ -158,6 +177,7 @@ export const RouterLinks: Story = {
           navigation={reactRouterNavigation}
           open={open}
           setOpen={setOpen}
+          topSpacing={0}
         />
         <Box sx={{ p: 2 }}>
           <IconButton onClick={() => setOpen(!open)}>
@@ -233,6 +253,7 @@ export const GroupedNavigation: Story = {
           navigation={groupedNavigation}
           open={open}
           setOpen={setOpen}
+          topSpacing={0}
         />
         <Box sx={{ p: 2 }}>
           <IconButton onClick={() => setOpen(!open)}>
@@ -299,6 +320,7 @@ export const WithSlots: Story = {
           navigation={groupedNavigation}
           open={open}
           setOpen={setOpen}
+          topSpacing={0}
           afterNavSlot={
             <SlotOutline label="afterNavSlot" open={open}>
               <List sx={{ p: 0.5, pt: 0 }}>
@@ -430,7 +452,7 @@ export const WithAppBar: Story = {
     docs: {
       description: {
         story:
-          "MUI wants to draw a Drawer above everything, so in this example the Navbar's zIndex is increased. Clicking the menu icon toggles the sidebar open and closed.",
+          "MUI wants to draw a Drawer above everything, so in this example the Navbar's zIndex is increased. Clicking the menu icon toggles the sidebar open and closed. By default the drawer leaves a Toolbar-height space at the top for the app bar; set `topSpacing` to change it, or `topSpacing={0}` when there's no app bar.",
       },
     },
   },
@@ -691,6 +713,7 @@ export const DesktopSideBySide: Story = {
           navigation={desktopSideBySideNavigation}
           open={sidebarOpen}
           setOpen={setSidebarOpen}
+          topSpacing={0}
           subNav={{ title: "Setup", groups: setupGroups }}
           subNavOpen={subNavOpen}
           setSubNavOpen={setSubNavOpen}

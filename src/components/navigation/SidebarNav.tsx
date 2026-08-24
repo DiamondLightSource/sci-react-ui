@@ -340,7 +340,7 @@ function DrawerContent(props: PrimaryNavProps) {
       {props.footerSlot && (
         <Box sx={{ flexShrink: 0 }}>
           <SectionDivider />
-          <Box sx={{ px: 1, pb: 1 }}>{props.footerSlot}</Box>
+          <Box sx={{ pb: 1 }}>{props.footerSlot}</Box>
         </Box>
       )}
     </Box>
