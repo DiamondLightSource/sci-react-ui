@@ -89,6 +89,9 @@ function SidebarNav(props: SidebarNavProps) {
   const desktopLayout = useMediaQuery(theme.breakpoints.up("sm"));
 
   const subNavOpen = props.subNavOpen ?? false;
+  const subNavLabel = props.subNav?.title
+    ? `${props.subNav.title} navigation`
+    : "Secondary navigation";
 
   const effectiveOpen = desktopLayout ? props.open : props.open && !subNavOpen;
 
@@ -141,6 +144,7 @@ function SidebarNav(props: SidebarNavProps) {
             open={subNavOpen}
             topSpacing={props.topSpacing}
             bottomSpacing={props.bottomSpacing}
+            label={subNavLabel}
           >
             <SubNavContent {...props.subNav} />
           </SubNavPanel>
@@ -164,10 +168,21 @@ function SidebarNav(props: SidebarNavProps) {
             }}
           >
             <TopSpacer height={props.topSpacing} />
-            <SubNavContent
-              {...props.subNav}
-              onBack={() => props.setSubNavOpen?.(false)}
-            />
+            <Box
+              component="nav"
+              aria-label={subNavLabel}
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                flex: 1,
+                minHeight: 0,
+              }}
+            >
+              <SubNavContent
+                {...props.subNav}
+                onBack={() => props.setSubNavOpen?.(false)}
+              />
+            </Box>
             <BottomSpacer height={props.bottomSpacing} />
           </Drawer>
         ))}
@@ -185,6 +200,7 @@ function SubNavPanel(props: {
   open: boolean;
   topSpacing?: number | string;
   bottomSpacing?: number | string;
+  label: string;
   children: ReactNode;
 }) {
   const theme = useTheme();
@@ -192,6 +208,8 @@ function SubNavPanel(props: {
 
   return (
     <Box
+      component="nav"
+      aria-label={props.label}
       sx={{
         width,
         display: "flex",
@@ -447,10 +465,5 @@ function PrimaryNavItem(props: PrimaryNavItemProps) {
   );
 }
 
-export type {
-  SidebarNavProps,
-  Navigation,
-  NavItemGroup,
-  NavItemDefinition,
-};
+export type { SidebarNavProps, Navigation, NavItemGroup, NavItemDefinition };
 export { SidebarNav };
