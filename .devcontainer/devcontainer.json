@@ -1,25 +1,40 @@
 {
-  "name": "sci-react-ui-devcontainer",
+  "name": "Sci-React-UI Dev Container",
   "build": {
-    "dockerfile": "Dockerfile"
+    "dockerfile": "Dockerfile",
+    "target": "developer"
   },
   "features": {
-    "ghcr.io/devcontainers/features/common-utils:2.4.2": {
-      "username": "none",
-      "upgradePackages": false
-    },
-    "ghcr.io/devcontainers-extra/features/pnpm:2": {}
+    // add in eternal history and other bash features
+    "ghcr.io/diamondlightsource/devcontainer-features/bash-config:1": {}
   },
   "customizations": {
     "vscode": {
       "extensions": [
-        "tamasfe.even-better-toml",
         "esbenp.prettier-vscode",
-        "dbaeumer.vscode-eslint"
-      ]
+        "dbaeumer.vscode-eslint",
+        "redhat.vscode-yaml"
+      ],
+      "settings": {
+        "ts.preferences.preferTypeOnlyAutoImports": true,
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.codeActionsOnSave": {
+          "source.fixAll.eslint": "always"
+        }
+      }
     }
   },
-  "runArgs": ["--security-opt=label=type:container_runtime_t"],
-  "workspaceMount": "source=.,target=/workspace,type=bind",
-  "workspaceFolder": "/workspace"
+  "runArgs": [
+    // Lets the host browser reach Storybook and the dev server without port forwarding
+    "--net=host",
+    // Make sure SELinux does not disable with access to host filesystems like tmp
+    "--security-opt=label=disable",
+    // The claude-sandbox network jail needs this device
+    "--device=/dev/net/tun"
+  ],
+  // The bash-config feature bind-mounts this folder, so it must exist on the host first
+  "initializeCommand": "mkdir -p ${localEnv:HOME}/.config/bash-config",
+  "workspaceMount": "source=${localWorkspaceFolder}/..,target=/workspaces,type=bind",
+  "postCreateCommand": "pnpm install"
 }
