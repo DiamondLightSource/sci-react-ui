@@ -99,12 +99,12 @@ export const CardItemComponent = ({
         ) : (
           <Box sx={{ p: 0.5 }} />
         )}
-        <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Box sx={{ flex: 1, minWidth: 0, maxWidth: "100%" }}>
           <Stack
             spacing={0.5}
             direction="row"
             alignItems="center"
-            sx={{ minHeight: FIRST_LINE }}
+            sx={{ minHeight: FIRST_LINE, minWidth: 0 }}
           >
             <Typography
               variant="body2"
@@ -129,9 +129,9 @@ export const CardItemComponent = ({
               <>
                 <IconButton
                   size="small"
-                  aria-label={`More actions for ${cardItem.title}`}
-                  aria-haspopup="menu"
-                  aria-expanded={menuAnchor ?? false}
+                  // aria-label={`More actions for ${cardItem.title}`}
+                  // aria-haspopup="menu"
+                  // aria-expanded={menuAnchor ?? false}
                   // data-row-menu={plot.id}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -175,7 +175,7 @@ export const CardItemComponent = ({
             </Typography>
           )}
           {cardItem.metadata && (
-            <Stack direction="row" spacing={0.5}>
+            <Stack direction="row" spacing={0.5} sx={{ minWidth: 0 }}>
               {cardItem.metadata
                 .sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0)) // Sort by priority
                 .map((x) => (

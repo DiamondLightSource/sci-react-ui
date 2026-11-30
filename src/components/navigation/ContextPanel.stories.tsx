@@ -1,17 +1,10 @@
 import { Meta, StoryObj } from "@storybook/react-webpack5";
 import { ContextPanel } from "./ContextPanel/ContextPanel";
-import {
-  Box,
-  Button,
-  InputAdornment,
-  Stack,
-  TextField,
-  Typography,
-} from "@mui/material";
+import { Box, Button, Stack, TextField, Typography } from "@mui/material";
 import { useState } from "react";
 import { ContextPanelSelection } from "./ContextPanel/types";
 
-const meta: Meta<typeof ContextPanel> = {
+const meta: Meta = {
   title: "Components/Navigation/ContextPanel",
   component: ContextPanel,
   tags: ["autodocs"],
@@ -25,18 +18,25 @@ const meta: Meta<typeof ContextPanel> = {
       },
     },
   },
-};
+} satisfies Meta<typeof ContextPanel>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const ViewAndSelect: Story = {
-  render: (_args) => {
+  args: {
+    title: "Scans",
+    selectAll: true,
+  },
+  render: (args) => {
     const [selected, setSelected] = useState<ContextPanelSelection>({});
     const [shown, setShown] = useState<string | null>(null);
+
+    // To satisfy the type checker
+    const argsTyped = args as { title: string; selectAll: boolean };
     return (
       <Box maxWidth={360}>
         <ContextPanel
-          title="Scans"
+          {...argsTyped}
           variant="cards"
           items={[
             {
@@ -118,26 +118,36 @@ export const ViewAndSelect: Story = {
                 {
                   key: "metadata1",
                   value: (
-                    <Typography variant="meta">Metadata here...</Typography>
+                    <Typography variant="meta" noWrap>
+                      Metadata here...
+                    </Typography>
                   ),
                   label: "Metadata here...",
                 },
                 {
                   key: "metadata2",
-                  value: <Typography variant="meta">More things...</Typography>,
+                  value: (
+                    <Typography variant="meta" noWrap>
+                      More things...
+                    </Typography>
+                  ),
                   label: "label2",
                 },
                 {
                   key: "metadata3",
                   value: (
-                    <Typography variant="meta">Even more things...</Typography>
+                    <Typography variant="meta" noWrap>
+                      Even more things...
+                    </Typography>
                   ),
                   label: "label3",
                 },
                 {
                   key: "metadata4",
                   value: (
-                    <Typography variant="meta">Metadata4 here...</Typography>
+                    <Typography variant="meta" noWrap>
+                      Metadata4 here...
+                    </Typography>
                   ),
                   label: "label4",
                 },
@@ -168,7 +178,6 @@ export const ViewAndSelect: Story = {
           onShownChange={setShown}
           selectedIds={selected}
           onSelectedChange={setSelected}
-          selectAll
         />
       </Box>
     );
@@ -213,26 +222,36 @@ export const Select: Story = {
                 {
                   key: "metadata1",
                   value: (
-                    <Typography variant="meta">Metadata here...</Typography>
+                    <Typography variant="meta" noWrap>
+                      Metadata here...
+                    </Typography>
                   ),
                   label: "Metadata here...",
                 },
                 {
                   key: "metadata2",
-                  value: <Typography variant="meta">More things...</Typography>,
+                  value: (
+                    <Typography variant="meta" noWrap>
+                      More things...
+                    </Typography>
+                  ),
                   label: "label2",
                 },
                 {
                   key: "metadata3",
                   value: (
-                    <Typography variant="meta">Even more things...</Typography>
+                    <Typography variant="meta" noWrap>
+                      Even more things...
+                    </Typography>
                   ),
                   label: "label3",
                 },
                 {
                   key: "metadata4",
                   value: (
-                    <Typography variant="meta">Metadata4 here...</Typography>
+                    <Typography variant="meta" noWrap>
+                      Metadata4 here...
+                    </Typography>
                   ),
                   label: "label4",
                 },
@@ -308,16 +327,16 @@ export const View: Story = {
                   key: "metadata1",
                   value: (
                     <Typography variant="meta" noWrap>
-                      Metadata here...
+                      Metadata here
                     </Typography>
                   ),
-                  label: "Metadata here...",
+                  label: "Metadata here",
                 },
                 {
                   key: "metadata2",
                   value: (
                     <Typography variant="meta" noWrap>
-                      More things...
+                      More things
                     </Typography>
                   ),
                   label: "label2",
@@ -326,7 +345,7 @@ export const View: Story = {
                   key: "metadata3",
                   value: (
                     <Typography variant="meta" noWrap>
-                      Even more things...
+                      Even more things
                     </Typography>
                   ),
                   label: "label3",
@@ -335,7 +354,7 @@ export const View: Story = {
                   key: "metadata4",
                   value: (
                     <Typography variant="meta" noWrap>
-                      Metadata4 here...
+                      Metadata4 here
                     </Typography>
                   ),
                   label: "label4",

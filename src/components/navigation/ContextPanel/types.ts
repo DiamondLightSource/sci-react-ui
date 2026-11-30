@@ -1,11 +1,11 @@
-import { ReactNode } from "react";
+import { ReactElement, ReactNode } from "react";
 
 export type StatusIntent = "default" | "info" | "success" | "warning" | "error";
 
 export type StatusChip = {
   label: string;
   intent?: StatusIntent;
-  icon?: ReactNode; // colour is never the only cue
+  icon?: ReactElement; // colour is never the only cue
 };
 
 export type Interaction = "view" | "view-and-select" | "select";

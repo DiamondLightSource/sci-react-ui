@@ -119,7 +119,7 @@ export const ContextPanel = (props: ContextPanelProps) => {
     }
   };
 
-  let selected = 0;
+  let selected;
   if (!isViewContextPanel(props)) {
     selected = Object.entries(
       !isViewContextPanel(props) ? props.selectedIds : {},
@@ -127,6 +127,8 @@ export const ContextPanel = (props: ContextPanelProps) => {
   } else {
     selected = props.shownId ? 1 : 0;
   }
+  const allSelected = selected === props.items.length;
+  const mixedSelected = selected > 0 && !allSelected;
 
   return (
     <>
@@ -147,14 +149,15 @@ export const ContextPanel = (props: ContextPanelProps) => {
         >
           {!isViewContextPanel(props) && props.selectAll ? (
             <Checkbox
+              aria-label={allSelected ? "Deselect all" : "Select all"}
               size="small"
               sx={{ p: 0.5 }}
-              checked={selected === props.items.length}
-              indeterminate={selected > 0 && selected !== props.items.length}
+              aria-checked={mixedSelected ? "mixed" : allSelected}
+              checked={allSelected}
+              indeterminate={mixedSelected}
               onClick={(_) => {
                 if (!isViewContextPanel(props)) {
-                  const isSelectAll = selected === props.items.length;
-                  props.onSelectedChange(selectAll(!isSelectAll, props.items));
+                  props.onSelectedChange(selectAll(!allSelected, props.items));
                 }
               }}
             />
@@ -203,8 +206,10 @@ export const ContextPanel = (props: ContextPanelProps) => {
         }}
       >
         <TableContainer component={Paper} sx={{ borderRadius: 0, border: 0 }}>
-          <Table>
-            <TableBody>
+          <Table sx={{ display: "flex", width: "100%" }}>
+            <TableBody
+              sx={{ display: "flex", flexDirection: "column", width: "100%" }}
+            >
               {props.items.map((x, idx) => {
                 const isSelected = !isViewContextPanel(props)
                   ? (props.selectedIds?.[x.id] ?? false)
