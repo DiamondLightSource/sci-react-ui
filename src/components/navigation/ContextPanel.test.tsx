@@ -53,13 +53,13 @@ describe("ContextPanel header", () => {
     expect(loadedTotalText).toBeInTheDocument();
   });
 
-//   test("shows selectAll", () => {
-//     renderContextPanel(5, 5, {}, true);
+  //   test("shows selectAll", () => {
+  //     renderContextPanel(5, 5, {}, true);
 
-//     const checkbox = screen.getByRole("checkbox", {
-//       name: "Select all",
-//     });
-//     expect(checkbox).toBeInTheDocument();
-//     expect(checkbox.getAttribute("checked")).toBe(false);
-//   });
+  //     const checkbox = screen.getByRole("checkbox", {
+  //       name: "Select all",
+  //     });
+  //     expect(checkbox).toBeInTheDocument();
+  //     expect(checkbox.getAttribute("checked")).toBe(false);
+  //   });
 });

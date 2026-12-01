@@ -80,13 +80,16 @@ export const ContextPanel = (props: ContextPanelProps) => {
       return (
         <Stack
           flex={1}
-          spacing={1}
+          spacing={2}
           justifyContent="center"
           alignContent="center"
           alignItems="center"
-          sx={{ p: 4, color: "text.secondary" }}
+          sx={{ p: 4 }}
         >
-          <Typography variant="body2">{props.noResultsMessage}</Typography>
+          <Typography variant="body2" color="text.secondary">
+            {props.noResultsMessage ?? "No scans match."}
+          </Typography>
+          {props.noResultsAction}
         </Stack>
       );
     } else {
@@ -97,9 +100,11 @@ export const ContextPanel = (props: ContextPanelProps) => {
           justifyContent="center"
           alignContent="center"
           alignItems="center"
-          sx={{ p: 4, color: "text.secondary" }}
+          sx={{ p: 4 }}
         >
-          <Typography variant="body2">{props.emptyMessage}</Typography>
+          <Typography variant="body2" color="text.secondary">
+            {props.emptyMessage ?? "No scans yet."}
+          </Typography>
         </Stack>
       );
     }
@@ -130,6 +135,13 @@ export const ContextPanel = (props: ContextPanelProps) => {
   const allSelected = selected === props.items.length;
   const mixedSelected = selected > 0 && !allSelected;
 
+  // Use user preference for select
+  // Otherwise, force ON for view-and-select
+  // force OFF for view
+  const showCheckboxes = isSelectContextPanel(props)
+    ? (props?.checkboxes ?? true)
+    : isViewAndSelectContextPanel(props);
+
   return (
     <>
       {props.controls}
@@ -147,7 +159,7 @@ export const ContextPanel = (props: ContextPanelProps) => {
             borderColor: "divider",
           }}
         >
-          {!isViewContextPanel(props) && props.selectAll ? (
+          {!isViewContextPanel(props) && showCheckboxes && props.selectAll ? (
             <Checkbox
               aria-label={allSelected ? "Deselect all" : "Select all"}
               size="small"
@@ -224,14 +236,7 @@ export const ContextPanel = (props: ContextPanelProps) => {
                       isSelected={isSelected}
                       isShown={isShown}
                       showBorder={idx !== 0}
-                      checkbox={
-                        // Use user-preference for view-and-select
-                        // Otherwise, force ON for select
-                        // force OFF for view
-                        isViewAndSelectContextPanel(props)
-                          ? (props?.checkboxes ?? true)
-                          : isSelectContextPanel(props)
-                      }
+                      checkbox={showCheckboxes}
                       onCheckboxClick={(e) => {
                         const newCard = { id: x.id, idx: idx };
                         if (!isViewContextPanel(props)) {

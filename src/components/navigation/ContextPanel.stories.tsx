@@ -11,10 +11,12 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component: `Not to be confused with MUI's Breadcrumbs component.  
-        See also:  
-        [Breadcrumbs Story](?path=/docs/mui-navigation-breadcrumbs--docs) (opens in this tab)  
-        [MUI Breadcrumbs documentation](https://v7.mui.com/material-ui/react-breadcrumbs/)`,
+        component: `Description of ContextPanel here...
+
+  The \`ContextPanel\` supports different types of interactions, set by the \`interaction\` prop.
+* \`view\`: click a card to show it in the workspace. One card at a time. No checkboxes.
+* \`view-and-select\`: click a card to show it. Tick its checkbox to select it for actions (compare, delete, export). The two are separate: clicking a card does not change the ticks, and ticking a card does not change what is shown.
+* \`select\`: clicking the card and ticking the checkbox do the same thing. Many cards can be selected, and the app decides what to do with them, for example show them all. Checkboxes are optional here.`,
       },
     },
   },
@@ -24,15 +26,20 @@ type Story = StoryObj<typeof meta>;
 
 export const ViewAndSelect: Story = {
   args: {
-    title: "Scans",
+    title: "View and Select",
     selectAll: true,
+    totalCount: 3,
   },
   render: (args) => {
     const [selected, setSelected] = useState<ContextPanelSelection>({});
     const [shown, setShown] = useState<string | null>(null);
 
     // To satisfy the type checker
-    const argsTyped = args as { title: string; selectAll: boolean };
+    const argsTyped = args as {
+      title: string;
+      selectAll: boolean;
+      totalCount: number;
+    };
     return (
       <Box maxWidth={360}>
         <ContextPanel
@@ -171,7 +178,6 @@ export const ViewAndSelect: Story = {
               },
             },
           ]}
-          totalCount={3}
           density="comfortable"
           interaction="view-and-select"
           shownId={shown}
@@ -192,12 +198,25 @@ export const ViewAndSelect: Story = {
 };
 
 export const Select: Story = {
-  render: (_args) => {
+  args: {
+    title: "Select",
+    selectAll: true,
+    totalCount: 3,
+    checkboxes: true,
+  },
+
+  render: (args) => {
     const [selected, setSelected] = useState<ContextPanelSelection>({});
+    const argsTyped = args as {
+      title: string;
+      selectAll: boolean;
+      totalCount: number;
+      checkboxes: boolean;
+    };
     return (
       <Box maxWidth={360}>
         <ContextPanel
-          title="Scans"
+          {...argsTyped}
           variant="cards"
           items={[
             {
@@ -275,12 +294,10 @@ export const Select: Story = {
               },
             },
           ]}
-          totalCount={3}
           density="comfortable"
           interaction="select"
           selectedIds={selected}
           onSelectedChange={setSelected}
-          selectAll
         />
       </Box>
     );
@@ -398,29 +415,72 @@ export const View: Story = {
 };
 
 export const EmptyList: Story = {
-  render: (_args) => (
-    <ContextPanel
-      title="Scans"
-      variant="cards"
-      items={[]}
-      totalCount={0}
-      density="comfortable"
-      interaction="view"
-      shownId={null}
-      onShownChange={() => {}}
-    />
-  ),
+  args: {
+    title: "Empty list",
+    totalCountLeft: 0,
+    totalCountRight: 1,
+    emptyMessage: "No scans yet. (totalCount = 0)",
+    noResultsMessage: "No scans match. (totalCount > 0)",
+  },
+  render: (args) => {
+    const argsTyped = args as {
+      title: string;
+      totalCountLeft: number;
+      totalCountRight: number;
+      emptyMessage: string | undefined;
+      noResultsMessage: string | undefined;
+    };
+    return (
+      <Stack direction="row" spacing={2}>
+        <ContextPanel
+          title={argsTyped.title}
+          variant="cards"
+          items={[]}
+          density="comfortable"
+          interaction="view"
+          shownId={null}
+          onShownChange={() => {}}
+          totalCount={argsTyped.totalCountLeft}
+          emptyMessage={argsTyped.emptyMessage}
+          noResultsMessage={argsTyped.noResultsMessage}
+          noResultsAction={
+            <Button variant="outlined" color="inherit">
+              Clear filters
+            </Button>
+          }
+        />
+        <ContextPanel
+          title={argsTyped.title}
+          variant="cards"
+          items={[]}
+          density="comfortable"
+          interaction="view"
+          shownId={null}
+          onShownChange={() => {}}
+          totalCount={argsTyped.totalCountRight}
+          emptyMessage={argsTyped.emptyMessage}
+          noResultsMessage={argsTyped.noResultsMessage}
+          noResultsAction={
+            <Button variant="outlined" color="inherit">
+              Clear filters
+            </Button>
+          }
+        />
+      </Stack>
+    );
+  },
   parameters: {
     docs: {
       description: {
-        story:
-          "Footer is subtle by default but supports the full surface and variant system when needed.",
+        story: `The \`ContextPanel\` can be set to display:
+* an \`emptyMessage\` when \`items.length = 0\` \`totalCount = 0\`.
+* a \`noResultsMessage\` and \`noResultsAction\` when \`items.length = 0\` but \`totalCount > 0\`.`,
       },
     },
   },
 };
 
-export const WithHeaderAndFooter: Story = {
+export const WithControlsAndFooter: Story = {
   render: (_args) => {
     const [selected, setSelected] = useState<ContextPanelSelection>({});
     const [shown, setShown] = useState<string | null>(null);
@@ -554,7 +614,8 @@ export const WithHeaderAndFooter: Story = {
   parameters: {
     docs: {
       description: {
-        story: "ContextPanel things...",
+        story:
+          "The `ContextPanel` can be supplied with optional `controls` and `footer` props.",
       },
     },
   },

@@ -80,6 +80,7 @@ export type ViewContextPanelProps = BaseContextPanelProps &
 export type SelectContextPanelProps = BaseContextPanelProps &
   SelectedIds & {
     interaction: "select";
+    checkboxes?: boolean;
   };
 
 type ShownId = {
@@ -97,7 +98,6 @@ export type ViewAndSelectContextPanelProps = BaseContextPanelProps &
   ShownId &
   SelectedIds & {
     interaction: "view-and-select";
-    checkboxes?: boolean;
   };
 
 export type ContextPanelSelection = { [id: string]: boolean };
