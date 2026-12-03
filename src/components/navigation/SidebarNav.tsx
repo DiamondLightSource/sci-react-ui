@@ -59,9 +59,9 @@ type NavProps = {
   navigation: Navigation;
   open: boolean;
   setOpen: (open: boolean) => void;
-  /** Height above navigation; numeric values are pixels. Defaults to MUI Toolbar height. */
+  /** Height above navigation, in pixels or any CSS length. Defaults to the MUI Toolbar height. */
   topSpacing?: number | string;
-  /** Height below drawer content and pinned footer; numeric values are pixels. */
+  /** Height below drawer content and pinned footer, in pixels or any CSS length. */
   bottomSpacing?: number | string;
   /** Rendered after the navigation items, inside the scrollable area. */
   afterNavSlot?: ReactNode;
@@ -100,14 +100,9 @@ function PermanentDrawer(props: NavProps) {
         },
       })}
     >
-      <Toolbar sx={{ height: props.topSpacing, minHeight: props.topSpacing }} />
+      <TopSpacer height={props.topSpacing} />
       <DrawerContent {...props} />
-      {props.bottomSpacing !== undefined && (
-        <Box
-          aria-hidden="true"
-          sx={{ height: props.bottomSpacing, flexShrink: 0 }}
-        />
-      )}
+      <BottomSpacer height={props.bottomSpacing} />
     </Drawer>
   );
 }
@@ -137,15 +132,36 @@ function TemporaryDrawer(props: NavProps) {
         },
       }}
     >
-      <Toolbar sx={{ height: props.topSpacing, minHeight: props.topSpacing }} />
+      <TopSpacer height={props.topSpacing} />
       <DrawerContent {...props} />
-      {props.bottomSpacing !== undefined && (
-        <Box
-          aria-hidden="true"
-          sx={{ height: props.bottomSpacing, flexShrink: 0 }}
-        />
-      )}
+      <BottomSpacer height={props.bottomSpacing} />
     </Drawer>
+  );
+}
+
+function toCssLength(value: number | string) {
+  // sx reads numbers from 0 to 1 as percentages, so pass pixels explicitly.
+  return typeof value === "number" ? `${value}px` : value;
+}
+
+function TopSpacer({ height }: { height?: number | string }) {
+  if (height === undefined) return <Toolbar />;
+  // A plain Box, because Toolbar's min-height media queries override sx.
+  return (
+    <Box
+      aria-hidden="true"
+      sx={{ height: toCssLength(height), flexShrink: 0 }}
+    />
+  );
+}
+
+function BottomSpacer({ height }: { height?: number | string }) {
+  if (height === undefined) return null;
+  return (
+    <Box
+      aria-hidden="true"
+      sx={{ height: toCssLength(height), flexShrink: 0 }}
+    />
   );
 }
 
