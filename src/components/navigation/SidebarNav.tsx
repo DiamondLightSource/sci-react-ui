@@ -59,6 +59,13 @@ type NavProps = {
   navigation: Navigation;
   open: boolean;
   setOpen: (open: boolean) => void;
+  /**
+   * Height above navigation, in pixels or any CSS length. Defaults to the MUI
+   * Toolbar height, which changes with screen size; a custom value does not.
+   */
+  topSpacing?: number | string;
+  /** Height below drawer content and pinned footer, in pixels or any CSS length. */
+  bottomSpacing?: number | string;
   /** Rendered after the navigation items, inside the scrollable area. */
   afterNavSlot?: ReactNode;
   /** Rendered pinned to the bottom of the drawer, outside the scrollable area. */
@@ -96,8 +103,9 @@ function PermanentDrawer(props: NavProps) {
         },
       })}
     >
-      <Toolbar /> {/* spacer equal to the AppBar's height*/}
+      <TopSpacer height={props.topSpacing} />
       <DrawerContent {...props} />
+      <BottomSpacer height={props.bottomSpacing} />
     </Drawer>
   );
 }
@@ -127,9 +135,36 @@ function TemporaryDrawer(props: NavProps) {
         },
       }}
     >
-      <Toolbar />
+      <TopSpacer height={props.topSpacing} />
       <DrawerContent {...props} />
+      <BottomSpacer height={props.bottomSpacing} />
     </Drawer>
+  );
+}
+
+function toCssLength(value: number | string) {
+  // sx reads numbers from 0 to 1 as percentages, so pass pixels explicitly.
+  return typeof value === "number" ? `${value}px` : value;
+}
+
+function TopSpacer({ height }: { height?: number | string }) {
+  if (height === undefined) return <Toolbar />;
+  // A plain Box, because Toolbar's min-height media queries override sx.
+  return (
+    <Box
+      aria-hidden="true"
+      sx={{ height: toCssLength(height), flexShrink: 0 }}
+    />
+  );
+}
+
+function BottomSpacer({ height }: { height?: number | string }) {
+  if (height === undefined) return null;
+  return (
+    <Box
+      aria-hidden="true"
+      sx={{ height: toCssLength(height), flexShrink: 0 }}
+    />
   );
 }
 
