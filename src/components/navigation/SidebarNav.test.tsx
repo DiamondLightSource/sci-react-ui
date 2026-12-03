@@ -164,6 +164,7 @@ describe("SidebarNav", () => {
 
       const paper = document.querySelector(".MuiDrawer-paper");
       const topSpacer = paper?.firstElementChild;
+      expect(topSpacer).not.toHaveClass("MuiToolbar-root");
       const bottomSpacer = paper?.lastElementChild;
       const footer = screen.getByTestId("footer");
 
@@ -266,6 +267,7 @@ describe("SidebarNav", () => {
 
       const paper = document.querySelector(".MuiDrawer-paper");
       const topSpacer = paper?.firstElementChild;
+      expect(topSpacer).not.toHaveClass("MuiToolbar-root");
       const bottomSpacer = paper?.lastElementChild;
 
       expect(getComputedStyle(topSpacer!).height).toBe("48px");

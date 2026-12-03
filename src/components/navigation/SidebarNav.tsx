@@ -59,7 +59,10 @@ type NavProps = {
   navigation: Navigation;
   open: boolean;
   setOpen: (open: boolean) => void;
-  /** Height above navigation, in pixels or any CSS length. Defaults to the MUI Toolbar height. */
+  /**
+   * Height above navigation, in pixels or any CSS length. Defaults to the MUI
+   * Toolbar height, which changes with screen size; a custom value does not.
+   */
   topSpacing?: number | string;
   /** Height below drawer content and pinned footer, in pixels or any CSS length. */
   bottomSpacing?: number | string;

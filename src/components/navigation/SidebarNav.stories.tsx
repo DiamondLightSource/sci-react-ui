@@ -414,7 +414,10 @@ export const CustomSpacing: Story = {
           }
         />
         <Box sx={{ p: 2 }}>
-          <IconButton onClick={() => setOpen(!open)}>
+          <IconButton
+            aria-label="Toggle navigation"
+            onClick={() => setOpen(!open)}
+          >
             <MenuIcon />
           </IconButton>
           <Typography>
