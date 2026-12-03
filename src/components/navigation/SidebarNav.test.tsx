@@ -163,7 +163,7 @@ describe("SidebarNav", () => {
       render(<RouterProvider router={router} />);
 
       const paper = document.querySelector(".MuiDrawer-paper");
-      const topSpacer = paper?.querySelector(".MuiToolbar-root");
+      const topSpacer = paper?.firstElementChild;
       const bottomSpacer = paper?.lastElementChild;
       const footer = screen.getByTestId("footer");
 
@@ -265,11 +265,19 @@ describe("SidebarNav", () => {
       });
 
       const paper = document.querySelector(".MuiDrawer-paper");
-      const topSpacer = paper?.querySelector(".MuiToolbar-root");
+      const topSpacer = paper?.firstElementChild;
       const bottomSpacer = paper?.lastElementChild;
 
       expect(getComputedStyle(topSpacer!).height).toBe("48px");
       expect(getComputedStyle(bottomSpacer!).height).toBe("32px");
+    });
+
+    it("treats small numeric spacing as pixels, not percentages", () => {
+      renderSidenav(true, vi.fn(), { topSpacing: 1, bottomSpacing: 0.5 });
+
+      const paper = document.querySelector(".MuiDrawer-paper");
+      expect(getComputedStyle(paper!.firstElementChild!).height).toBe("1px");
+      expect(getComputedStyle(paper!.lastElementChild!).height).toBe("0.5px");
     });
 
     it("clicking a nav item closes the drawer", async () => {
