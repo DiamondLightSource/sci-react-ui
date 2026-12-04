@@ -1,4 +1,4 @@
-const visitRegex = /^([a-z]{2})([1-9]\d*)-([1-9]\d*)$/;
+const visitRegex = /^([a-z]{2})([1-9]\d*)-([1-9]\d*)$/i;
 
 interface Visit {
   proposalCode: string;
@@ -16,7 +16,7 @@ const visitToText = (visit?: Visit): string => {
 
 const regexToVisit = (parsedVisit: RegExpExecArray): Visit => {
   return {
-    proposalCode: parsedVisit[1],
+    proposalCode: parsedVisit[1].toLowerCase(),
     proposalNumber: Number(parsedVisit[2]),
     number: Number(parsedVisit[3]),
   };
