@@ -242,6 +242,37 @@ it("should call onSubmit with parsed visit on blur when submitOnBlur is true", a
   );
 });
 
+it.each(["cm12345-1", "CM12345-1", "Cm12345-1", "cM12345-1"])(
+  "should accept %s and submit a lowercase proposal code",
+  async (input) => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+
+    const { getByTestId, queryByText } = renderWithProviders(
+      <VisitInput onSubmit={onSubmit} />,
+    );
+
+    const visitField = within(getByTestId("visit-field")).getByRole("textbox");
+    const submitButton = getByTestId("submit-button");
+
+    await user.type(visitField, input);
+
+    expect(queryByText("Invalid visit")).not.toBeInTheDocument();
+    expect(submitButton).toBeEnabled();
+
+    await user.click(submitButton);
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      {
+        proposalCode: "cm",
+        proposalNumber: 12345,
+        number: 1,
+      },
+      undefined,
+    );
+  },
+);
+
 it("should not call onSubmit on blur when onSubmit is not provided", async () => {
   const user = userEvent.setup();
   const { getByTestId } = renderWithProviders(
