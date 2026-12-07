@@ -7,6 +7,9 @@ overrides:
   lodash: ^4.18.1
   brace-expansion@^1.1.0: 1.1.21
   brace-expansion@^5.0.0: 5.0.12
+  cross-spawn: 7.1.0
+  css-declaration-sorter: 7.4.0
   undici: 7.30.1
+  undici-types: 7.28.0
   zod: 4.6.6
 publishBranch: main
