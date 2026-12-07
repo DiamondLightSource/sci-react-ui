@@ -126,7 +126,7 @@ export const ViewAndSelect: Story = {
                   key: "metadata1",
                   value: (
                     <Typography variant="meta" noWrap>
-                      Metadata here...
+                      Metadata here
                     </Typography>
                   ),
                   label: "Metadata here...",
@@ -135,7 +135,7 @@ export const ViewAndSelect: Story = {
                   key: "metadata2",
                   value: (
                     <Typography variant="meta" noWrap>
-                      More things...
+                      More things
                     </Typography>
                   ),
                   label: "label2",
@@ -144,7 +144,7 @@ export const ViewAndSelect: Story = {
                   key: "metadata3",
                   value: (
                     <Typography variant="meta" noWrap>
-                      Even more things...
+                      Even more
                     </Typography>
                   ),
                   label: "label3",
@@ -153,7 +153,7 @@ export const ViewAndSelect: Story = {
                   key: "metadata4",
                   value: (
                     <Typography variant="meta" noWrap>
-                      Metadata4 here...
+                      Metadata4 here
                     </Typography>
                   ),
                   label: "label4",

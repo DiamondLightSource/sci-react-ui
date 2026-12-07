@@ -12,7 +12,7 @@ import {
 } from "@mui/material";
 import { CardItem } from "./types";
 import { MoreVertical } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const FIRST_LINE = 28;
 const SELECTED_SHADOW =
@@ -44,6 +44,16 @@ export const CardItemComponent = ({
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null);
 
   const tags = cardItem?.tags?.join(" · ");
+
+  // To limit height of metadata and limit it to one line
+  const metaRef = useRef(null);
+  const [metaHeight, setMetaHeight] = useState<number | null>(null);
+  useEffect(() => {
+    console.log("metaRef", metaRef.current);
+    setMetaHeight(metaRef.current?.clientHeight);
+  }, []);
+
+  console.log("metaHeight", metaHeight);
 
   return (
     <Box
@@ -175,15 +185,34 @@ export const CardItemComponent = ({
             </Typography>
           )}
           {cardItem.metadata && (
-            <Stack direction="row" spacing={0.5} sx={{ minWidth: 0 }}>
+            <Box
+              sx={{
+                display: "flex",
+                // To only display one line of metadata while also cutting things off cleanly
+                maxHeight: metaHeight ? metaHeight : undefined,
+                overflow: "hidden",
+                flexWrap: "wrap",
+              }}
+            >
               {cardItem.metadata
                 .sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0)) // Sort by priority
-                .map((x) => (
-                  <Tooltip key={x.key} title={x.label}>
+                .map((x, idx) => (
+                  <Tooltip
+                    ref={idx === 0 ? metaRef : undefined}
+                    key={x.key}
+                    title={x.label}
+                    sx={{
+                      display: "flex",
+                      "::before": {
+                        content: idx !== 0 ? "'·'" : undefined,
+                        marginX: 1,
+                      },
+                    }}
+                  >
                     {x.value}
                   </Tooltip>
                 ))}
-            </Stack>
+            </Box>
           )}
 
           {tags && (
