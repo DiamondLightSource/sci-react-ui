@@ -53,6 +53,14 @@ Use this page to install SciReactUI, configure the Diamond Design System theme, 
         pnpm add lucide-react
         ```
 
+        For the browser tab icon, use the files in `dist/favicon/` rather than `logo-short.svg`. They are the same Diamond disc with the empty margin cropped, so the icon fills the tab like other sites' icons. Copy them from `node_modules/@diamondlightsource/sci-react-ui/dist/favicon/` into your app's public folder and link them in `index.html`. The SVG goes last, so browsers that support it use it; the PNG is for those that don't, and `apple-touch-icon.png` is the iOS home screen icon.
+
+        ```html
+        <link rel="icon" type="image/png" sizes="256x256" href="/favicon-256.png" />
+        <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        ```
+
         ### Next, Add a ThemeProvider
 
         Use the provided `DiamondDSTheme` with the ThemeProvider or create your own (see below). The theme controls colour via semantic surface tokens.

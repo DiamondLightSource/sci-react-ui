@@ -38,7 +38,8 @@
       "require": "./dist/controls.cjs.js",
       "import": "./dist/controls.esm.js"
     },
-    "./font-styles.css": "./dist/font-styles.css"
+    "./font-styles.css": "./dist/font-styles.css",
+    "./favicon/*": "./dist/favicon/*"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && rollup --config rollup.config.mjs",
