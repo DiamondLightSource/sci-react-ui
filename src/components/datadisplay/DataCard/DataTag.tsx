@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  alpha,
   Box,
   Chip,
   ChipProps,
@@ -15,7 +14,6 @@ import {
 import { ReactElement } from "react";
 import type { LucideIcon } from "lucide-react";
 
-const defaultTextColour: TypographyProps["color"] = "inherit";
 type ChipColour = NonNullable<ChipProps["color"]>;
 
 const chipColours: ChipColour[] = ["success", "error", "info", "warning"];
@@ -50,12 +48,13 @@ export const DataTag = <T extends string | number>({
   const colVal: TypographyProps["color"] = value
     ? setColourCallback
       ? setColourCallback(value)
-      : defaultTextColour
+      : undefined
     : "textDisabled";
 
   let formattedValue: string | undefined;
 
   const chipColour = chipColours.find((colour) => colour === colVal);
+  const tokenColour = chipColour === "error" ? "danger" : chipColour;
 
   if (typeof value === "number") {
     const numericProps = props as DataTagProps<number>;
@@ -111,32 +110,53 @@ export const DataTag = <T extends string | number>({
     >
       <Stack
         role={"data"}
-        aria-details={`data-tag${colVal === defaultTextColour ? `` : `-${colVal}`}`}
+        aria-details={`data-tag${chipColour ? `-${chipColour}` : ""}`}
         direction="row"
         alignItems="center"
         borderLeft={8}
         pl={1}
-        borderColor={`${colVal}.main`}
+        borderColor={
+          tokenColour
+            ? `var(--ds-${tokenColour}-solid)`
+            : `var(--ds-on-surface-subtle)`
+        }
         gap={1}
         padding={"xs"}
         pr={1}
-        sx={(theme) => ({
-          bgcolor:
-            chipColour && chipColour !== "default"
-              ? alpha(theme.palette[chipColour].main, 0.08)
-              : "surface.subtle",
-        })}
-        color="text.tertiary"
+        sx={{
+          bgcolor: tokenColour
+            ? `var(--ds-${tokenColour}-container)`
+            : "var(--ds-surface-container)",
+        }}
         minHeight={"1.5rem"}
         minWidth="fit-content"
         height="100%"
       >
-        {Icon && <Icon aria-label="datatag-icon" size="16px" />}
-        <Typography variant={"body2"}>{label}</Typography>
+        {Icon && (
+          <Icon
+            color={
+              tokenColour
+                ? `var(--ds-on-${tokenColour}-container)`
+                : "var(--ds-on-surface)"
+            }
+            aria-label="datatag-icon"
+            size="16px"
+          />
+        )}
+        <Typography
+          variant={"body2"}
+          color={`var(--ds-on-${tokenColour}-container)`}
+        >
+          {label}
+        </Typography>
         <Divider orientation={"vertical"} flexItem />
         <Typography
           variant={"body1"}
-          color={"inherit"}
+          color={
+            tokenColour
+              ? `var(--ds-on-${tokenColour}-container)`
+              : `var(--ds-on-surface)`
+          }
           fontWeight={"var(--ds-font-weight-semibold)"}
           flexGrow={1}
         >
