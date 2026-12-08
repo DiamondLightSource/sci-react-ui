@@ -5,7 +5,7 @@ import {
   Link as MuiLink,
   Typography,
 } from "@mui/material";
-import { CustomLink } from "types/links";
+import type { CustomLink } from "../../types/links";
 import { HomeIcon, ChevronRightIcon } from "../datadisplay/Icons";
 
 import { Bar, BarProps } from "../controls/Bar";
