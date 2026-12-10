@@ -37,6 +37,14 @@ import "@diamondlightsource/sci-react-ui/font-styles.css";
 
 Upgrading from 0.7.x? `@mui/icons-material` and `react-icons` are no longer required unless used elsewhere in your app. JsonForms users still need `@mui/icons-material` for `@jsonforms/material-renderers`. See the [changelog](changelog.md).
 
+For the browser tab icon, use the files in `dist/favicon/` rather than `logo-short.svg`. They are the same Diamond disc with the empty margin cropped, so the icon fills the tab like other sites' icons. Copy them from `node_modules/@diamondlightsource/sci-react-ui/dist/favicon/` into your app's public folder and link them in `index.html`. The SVG goes last, so browsers that support it use it; the PNG is for those that don't, and `apple-touch-icon.png` is the iOS home screen icon.
+
+```html
+<link rel="icon" type="image/png" sizes="256x256" href="/favicon-256.png" />
+<link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+```
+
 ### Usage
 
 First use the ThemeProvider and wrap your App.

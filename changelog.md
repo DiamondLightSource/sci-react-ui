@@ -10,6 +10,7 @@
 - `DiamondDSIntegrations.skipWhileSkeleton(callback)` wraps an MRT row/cell/checkbox props callback so it is skipped while skeleton rows show.
 - _SidebarNav_ `topSpacing` and `bottomSpacing` props set the space above the navigation and below the pinned footer. Without them, the default Toolbar-height spacer stays.
 - Exported Lucide-based icons (`HomeIcon`, `SettingsIcon` and others), `LucideIcon` and the `iconSizes` scale. Icons remain tree-shakeable.
+- Favicon files cropped to the Diamond disc, in `dist/favicon/` (`@diamondlightsource/sci-react-ui/favicon/*`).
 
 ### Changed
 

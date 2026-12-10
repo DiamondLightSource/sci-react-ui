@@ -6,9 +6,25 @@ import terser from "@rollup/plugin-terser";
 import postcss from "rollup-plugin-postcss";
 import postcssUrl from "postcss-url";
 import image from "@rollup/plugin-image";
+import fs from "fs";
 import path from "path";
 
 import packageJson from "./package.json" with { type: "json" };
+
+// Copy the favicon files into dist/favicon, so apps can take them from the package.
+const faviconDir = "src/public/diamond/favicon";
+const favicons = () => ({
+  name: "favicons",
+  generateBundle() {
+    for (const file of fs.readdirSync(faviconDir)) {
+      this.emitFile({
+        type: "asset",
+        fileName: `favicon/${file}`,
+        source: fs.readFileSync(path.join(faviconDir, file)),
+      });
+    }
+  },
+});
 
 export default [
   {
@@ -29,6 +45,7 @@ export default [
       },
     ],
     plugins: [
+      favicons(),
       peerDepsExternal(),
       image(),
       resolve(),
