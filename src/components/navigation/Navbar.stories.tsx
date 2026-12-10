@@ -134,9 +134,6 @@ export const All: Story = {
     ),
     logo: "theme",
   },
-  parameters: {
-    disableThemeSwapper: true,
-  },
 };
 
 export const NavbarVariants: Story = {
