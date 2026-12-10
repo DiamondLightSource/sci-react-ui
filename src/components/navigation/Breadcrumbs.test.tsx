@@ -1,7 +1,7 @@
 import { fireEvent, RenderResult, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, Link } from "react-router-dom";
 import { Breadcrumbs, getCrumbs } from "./Breadcrumbs";
-import { CustomLink } from "types/links";
+import type { CustomLink } from "../../types/links";
 import {
   addProviders,
   renderWithProviders,

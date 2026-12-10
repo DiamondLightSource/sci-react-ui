@@ -80,7 +80,7 @@ import type { SelectProps } from "@mui/material/Select";
 import logoImageLightSurface from "../public/diamond/logo-light-surface.svg";
 import logoImageDarkSurface from "../public/diamond/logo-dark-surface.svg";
 import logoShort from "../public/diamond/logo-short.svg";
-import type { ImageColourSchemeSwitchType } from "components/controls/ImageColourSchemeSwitch";
+import type { ImageColourSchemeSwitchType } from "../components/controls/ImageColourSchemeSwitch";
 
 /**
  * Standard argument shape for MUI style override callbacks.

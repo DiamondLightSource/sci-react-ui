@@ -29,6 +29,8 @@
 
 ### Fixed
 
+- Type declarations for _Breadcrumbs_ and `DiamondDSTheme` now resolve in consuming apps.
+
 ## [v0.8.0] - 2026-11-02
 
 ### Added
