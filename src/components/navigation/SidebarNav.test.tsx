@@ -285,9 +285,7 @@ describe("SidebarNav", () => {
 
         const paper = document.querySelector(".MuiDrawer-paper");
         expect(getComputedStyle(paper!.firstElementChild!).height).toBe("1px");
-        expect(getComputedStyle(paper!.lastElementChild!).height).toBe(
-          "0.5px",
-        );
+        expect(getComputedStyle(paper!.lastElementChild!).height).toBe("0.5px");
       });
 
       it("closes the drawer when a nav item is clicked", async () => {
