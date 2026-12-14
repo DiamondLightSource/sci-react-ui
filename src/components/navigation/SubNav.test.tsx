@@ -58,6 +58,53 @@ describe("SubNav", () => {
     render(addProviders(<RouterProvider router={router} />));
   }
 
+  it("marks a selected plain link as the current page, and its parent row", () => {
+    renderSubNav({
+      groups: [
+        {
+          items: [
+            {
+              label: "Runs",
+              children: [
+                {
+                  label: "Run 1",
+                  linkProps: { href: "#run-1" },
+                  selected: true,
+                },
+              ],
+            },
+            { label: "Settings", linkProps: { href: "#settings" } },
+          ],
+        },
+      ],
+    });
+
+    expect(screen.getByRole("link", { name: "Run 1" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("button", { name: "Runs" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    expect(screen.getByRole("link", { name: "Settings" })).not.toHaveAttribute(
+      "aria-current",
+    );
+  });
+
+  it("gives the back arrow and the expand chevron tooltips", async () => {
+    const user = userEvent.setup();
+    renderSubNav({ onBack: () => {} });
+
+    await user.hover(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("tooltip", { name: "Back" })).toBeVisible();
+
+    await user.hover(screen.getByRole("button", { name: "Expand Analysis" }));
+    expect(
+      await screen.findByRole("tooltip", { name: "Expand Analysis" }),
+    ).toBeVisible();
+  });
+
   it("renders grouped items with subheaders and a divider between groups", () => {
     renderSubNav();
 

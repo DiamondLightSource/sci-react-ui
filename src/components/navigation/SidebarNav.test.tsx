@@ -1,8 +1,17 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
-import { SidebarNav, type Navigation } from "./SidebarNav";
-import type { SubNavProps } from "./SubNav";
-import { createMemoryRouter, NavLink, RouterProvider } from "react-router-dom";
+import {
+  SidebarNav,
+  SubNavExpandButton,
+  type Navigation,
+  type SubNavDefinition,
+} from "./SidebarNav";
+import {
+  createMemoryRouter,
+  MemoryRouter,
+  NavLink,
+  RouterProvider,
+} from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { addProviders } from "../../__test-utils__/helpers";
@@ -181,6 +190,42 @@ describe("SidebarNav", () => {
         ).toBeTruthy();
       });
 
+      it("shows a menu button that toggles the sidebar when showMenuButton is set", async () => {
+        const user = userEvent.setup();
+        const setOpen = vi.fn();
+        const router = createMemoryRouter([
+          {
+            path: "/",
+            element: (
+              <SidebarNav
+                navigation={navigation}
+                open={true}
+                setOpen={setOpen}
+                showMenuButton
+              />
+            ),
+          },
+        ]);
+        render(<RouterProvider router={router} />);
+
+        const button = screen.getByRole("button", { name: "Collapse sidebar" });
+        expect(button).toHaveAttribute("aria-expanded", "true");
+        await user.hover(button);
+        expect(
+          await screen.findByRole("tooltip", { name: "Collapse sidebar" }),
+        ).toBeVisible();
+
+        await user.click(button);
+        expect(setOpen).toHaveBeenCalledWith(false);
+      });
+
+      it("has no menu button by default", () => {
+        renderSidenav(true);
+        expect(
+          screen.queryByRole("button", { name: "Collapse sidebar" }),
+        ).not.toBeInTheDocument();
+      });
+
       it("renders afterNavSlot after the navigation items", () => {
         const router = createMemoryRouter([
           {
@@ -316,108 +361,450 @@ describe("SidebarNav", () => {
     });
   });
 
-  describe("with subNav", () => {
-    const navigation: Navigation = [
-      {
-        navItems: [
-          {
-            label: "Setup",
-            icon: <div data-testid="navicon" />,
-            linkProps: { component: NavLink, to: "/setup" },
-          },
-        ],
-      },
-    ];
-
-    const subNav: Omit<SubNavProps, "onBack"> = {
-      title: "Secondary",
+  describe("with subNav in the navigation tree", () => {
+    const setupSubNav: SubNavDefinition = {
+      title: "Setup",
       groups: [
         {
           items: [
             {
-              label: "Detail",
-              linkProps: { component: NavLink, to: "/detail" },
+              label: "General",
+              linkProps: { component: NavLink, to: "/setup/general" },
+            },
+            {
+              label: "Devices",
+              children: [
+                {
+                  label: "Detector",
+                  linkProps: { component: NavLink, to: "/setup/detector" },
+                },
+              ],
             },
           ],
         },
       ],
     };
 
-    function Harness({
-      initialOpen = true,
-      initialSubNavOpen = false,
-      withSubNav = true,
-    }: {
-      initialOpen?: boolean;
-      initialSubNavOpen?: boolean;
-      withSubNav?: boolean;
-    }) {
-      const [open, setOpen] = useState(initialOpen);
-      const [subNavOpen, setSubNavOpen] = useState(initialSubNavOpen);
+    const analysisSubNav: SubNavDefinition = {
+      title: "Analysis",
+      groups: [
+        {
+          items: [
+            {
+              label: "Runs",
+              linkProps: { component: NavLink, to: "/analysis/runs" },
+            },
+          ],
+        },
+      ],
+    };
 
-      return withSubNav ? (
-        <SidebarNav
-          navigation={navigation}
-          open={open}
-          setOpen={setOpen}
-          subNav={subNav}
-          subNavOpen={subNavOpen}
-          setSubNavOpen={setSubNavOpen}
-        />
-      ) : (
-        <SidebarNav navigation={navigation} open={open} setOpen={setOpen} />
+    type Selection =
+      | "general"
+      | "permissions"
+      | "detector"
+      | "acquisition"
+      | "analysis"
+      | "none";
+
+    function buildNavigation(selected: Selection = "none"): Navigation {
+      return [
+        {
+          navItems: [
+            {
+              label: "Setup",
+              icon: <div />,
+              subNav: {
+                ...setupSubNav,
+                groups: [
+                  {
+                    items: [
+                      {
+                        label: "General",
+                        linkProps: { component: NavLink, to: "/setup/general" },
+                        selected: selected === "general",
+                      },
+                      {
+                        label: "Devices",
+                        children: [
+                          {
+                            label: "Detector",
+                            linkProps: {
+                              component: NavLink,
+                              to: "/setup/detector",
+                            },
+                            selected: selected === "detector",
+                          },
+                        ],
+                      },
+                      {
+                        label: "Permissions",
+                        linkProps: {
+                          component: NavLink,
+                          to: "/setup/permissions",
+                        },
+                        selected: selected === "permissions",
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+            {
+              label: "Acquisition",
+              icon: <div />,
+              linkProps: { component: NavLink, to: "/acq" },
+              selected: selected === "acquisition",
+            },
+            {
+              label: "Analysis",
+              icon: <div />,
+              linkProps: { component: NavLink, to: "/analysis" },
+              selected: selected === "analysis",
+              subNav: analysisSubNav,
+            },
+          ],
+        },
+      ];
+    }
+
+    function Harness({
+      selected,
+      onSetOpen,
+      collapsible = true,
+      topSpacing,
+      bottomSpacing,
+    }: {
+      selected?: Selection;
+      onSetOpen?: (open: boolean) => void;
+      collapsible?: boolean;
+      topSpacing?: number;
+      bottomSpacing?: number;
+    }) {
+      const [open, setOpen] = useState(true);
+      const [collapsed, setCollapsed] = useState(false);
+      return (
+        <>
+          <SidebarNav
+            navigation={buildNavigation(selected)}
+            open={open}
+            setOpen={(value) => {
+              onSetOpen?.(value);
+              setOpen(value);
+            }}
+            topSpacing={topSpacing}
+            bottomSpacing={bottomSpacing}
+            {...(collapsible && {
+              subNavCollapsed: collapsed,
+              setSubNavCollapsed: setCollapsed,
+            })}
+          />
+          <main>
+            <button onClick={() => setOpen(true)}>Open menu</button>
+            {collapsed && (
+              <SubNavExpandButton onClick={() => setCollapsed(false)} />
+            )}
+          </main>
+        </>
       );
     }
 
-    function renderHarness(props: React.ComponentProps<typeof Harness> = {}) {
-      const router = createMemoryRouter([
-        { path: "/", element: <Harness {...props} /> },
-      ]);
-      render(addProviders(<RouterProvider router={router} />));
+    function renderHarness(
+      props: React.ComponentProps<typeof Harness> = {},
+      initialPath = "/",
+    ) {
+      const wrap = (p: React.ComponentProps<typeof Harness>) =>
+        addProviders(
+          <MemoryRouter initialEntries={[initialPath]}>
+            <Harness {...p} />
+          </MemoryRouter>,
+        );
+      const result = render(wrap(props));
+      return {
+        ...result,
+        rerenderWith: (next: React.ComponentProps<typeof Harness>) =>
+          result.rerender(wrap(next)),
+      };
     }
+
+    const panelHeading = (name: string) =>
+      screen.queryByRole("heading", { name });
 
     describe("Desktop layout", () => {
       beforeEach(() => {
         mockedUseMediaQuery.mockReturnValue(true);
       });
 
-      it("renders both panels simultaneously when both are open", () => {
+      it("shows no panel when no item with a subNav is selected", () => {
+        renderHarness();
+
+        expect(screen.getByRole("button", { name: "Setup" })).toBeVisible();
+        expect(panelHeading("Setup")).not.toBeInTheDocument();
+      });
+
+      it("opens the panel of the item that holds the selected item", () => {
+        renderHarness({ selected: "general" });
+
+        expect(panelHeading("Setup")).toBeVisible();
+        expect(
+          screen.getByRole("navigation", { name: "Setup navigation" }),
+        ).toBeVisible();
+        expect(screen.getByRole("button", { name: "Setup" })).toHaveClass(
+          "Mui-selected",
+        );
+      });
+
+      it("opens an item's panel when the item is clicked", async () => {
+        const user = userEvent.setup();
+        renderHarness();
+
+        await user.click(screen.getByRole("button", { name: "Setup" }));
+
+        expect(panelHeading("Setup")).toBeVisible();
+        expect(screen.getByRole("link", { name: "General" })).toBeVisible();
+      });
+
+      it("switches panels when another item with a subNav is clicked", async () => {
+        const user = userEvent.setup();
+        renderHarness({ selected: "general" });
+
+        await user.click(screen.getByRole("link", { name: "Analysis" }));
+
+        expect(panelHeading("Analysis")).toBeVisible();
+        expect(panelHeading("Setup")).not.toBeInTheDocument();
+      });
+
+      it("closes the panel when an item without a subNav is clicked", async () => {
+        const user = userEvent.setup();
+        renderHarness({ selected: "general" });
+
+        await user.click(screen.getByRole("link", { name: "Acquisition" }));
+
+        expect(panelHeading("Setup")).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Setup" })).not.toHaveClass(
+          "Mui-selected",
+        );
+      });
+
+      it("follows a change of selection in the navigation data", () => {
+        const { rerenderWith } = renderHarness({ selected: "acquisition" });
+        expect(panelHeading("Setup")).not.toBeInTheDocument();
+
+        rerenderWith({ selected: "general" });
+
+        expect(panelHeading("Setup")).toBeVisible();
+      });
+
+      it("collapses the panel and moves focus to the expand button", async () => {
+        const user = userEvent.setup();
+        renderHarness({ selected: "general" });
+
+        await user.click(
+          screen.getByRole("button", { name: "Collapse Setup navigation" }),
+        );
+
+        expect(screen.getByText("Setup", { selector: "h2" })).not.toBeVisible();
+        const expand = screen.getByRole("button", {
+          name: "Expand navigation",
+        });
+        await waitFor(() => expect(expand).toHaveFocus());
+      });
+
+      it("expands the panel again and moves focus to the collapse button", async () => {
+        const user = userEvent.setup();
+        renderHarness({ selected: "general" });
+
+        await user.click(
+          screen.getByRole("button", { name: "Collapse Setup navigation" }),
+        );
+        await user.click(
+          screen.getByRole("button", { name: "Expand navigation" }),
+        );
+
+        expect(panelHeading("Setup")).toBeVisible();
+        expect(
+          screen.queryByRole("button", { name: "Expand navigation" }),
+        ).not.toBeInTheDocument();
+        await waitFor(() =>
+          expect(
+            screen.getByRole("button", { name: "Collapse Setup navigation" }),
+          ).toHaveFocus(),
+        );
+      });
+
+      it("drops the collapsed state when the active item has no panel", async () => {
+        const user = userEvent.setup();
+        renderHarness({ selected: "general" });
+
+        await user.click(
+          screen.getByRole("button", { name: "Collapse Setup navigation" }),
+        );
+        await user.click(screen.getByRole("link", { name: "Acquisition" }));
+
+        await waitFor(() =>
+          expect(
+            screen.queryByRole("button", { name: "Expand navigation" }),
+          ).not.toBeInTheDocument(),
+        );
+      });
+
+      it("expands a collapsed panel when its item is clicked again", async () => {
+        const user = userEvent.setup();
+        renderHarness({ selected: "general" });
+
+        await user.click(
+          screen.getByRole("button", { name: "Collapse Setup navigation" }),
+        );
+        await user.click(screen.getByRole("button", { name: "Setup" }));
+
+        expect(panelHeading("Setup")).toBeVisible();
+      });
+
+      it("follows a move to another page under the same item after another panel was opened", async () => {
+        const user = userEvent.setup();
+        const { rerenderWith } = renderHarness({ selected: "general" });
+
+        await user.click(screen.getByRole("link", { name: "Analysis" }));
+        expect(panelHeading("Analysis")).toBeVisible();
+
+        rerenderWith({ selected: "permissions" });
+
+        expect(panelHeading("Setup")).toBeVisible();
+        expect(panelHeading("Analysis")).not.toBeInTheDocument();
+      });
+
+      it("highlights only the item whose panel is shown", async () => {
+        const user = userEvent.setup();
+        renderHarness({ selected: "acquisition" });
+        const acquisition = screen.getByRole("link", { name: "Acquisition" });
+        expect(acquisition).toHaveClass("Mui-selected");
+
+        await user.click(screen.getByRole("button", { name: "Setup" }));
+
+        expect(screen.getByRole("button", { name: "Setup" })).toHaveClass(
+          "Mui-selected",
+        );
+        expect(acquisition).not.toHaveClass("Mui-selected");
+      });
+
+      it("drops a router link's active highlight while another item's panel is shown", async () => {
+        const user = userEvent.setup();
+        renderHarness({}, "/acq");
+        const acquisition = screen.getByRole("link", { name: "Acquisition" });
+        const unselected = getComputedStyle(
+          screen.getByRole("link", { name: "Analysis" }),
+        ).backgroundColor;
+        expect(acquisition).toHaveClass("active");
+        expect(getComputedStyle(acquisition).backgroundColor).not.toBe(
+          unselected,
+        );
+
+        await user.click(screen.getByRole("button", { name: "Setup" }));
+
+        expect(acquisition).toHaveClass("active");
+        expect(getComputedStyle(acquisition).backgroundColor).toBe(unselected);
+        expect(acquisition).toHaveAttribute("aria-current", "page");
+      });
+
+      it("closes the panel when the selection is cleared", () => {
+        const { rerenderWith } = renderHarness({ selected: "general" });
+
+        rerenderWith({ selected: "none" });
+
+        expect(panelHeading("Setup")).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Setup" })).not.toHaveClass(
+          "Mui-selected",
+        );
+      });
+
+      it("doesn't carry expanded rows over to another panel", async () => {
+        const user = userEvent.setup();
+        const navigation: Navigation = [
+          {
+            navItems: [
+              {
+                label: "A",
+                icon: <div />,
+                subNav: {
+                  title: "A",
+                  groups: [
+                    {
+                      items: [
+                        {
+                          label: "A1",
+                          children: [{ label: "A1x", selected: true }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              },
+              {
+                label: "B",
+                icon: <div />,
+                subNav: {
+                  title: "B",
+                  groups: [
+                    { items: [{ label: "B1", children: [{ label: "B1x" }] }] },
+                  ],
+                },
+              },
+            ],
+          },
+        ];
+        render(
+          addProviders(
+            <SidebarNav navigation={navigation} open setOpen={vi.fn()} />,
+          ),
+        );
+        expect(
+          screen.getByRole("button", { name: "Collapse A1" }),
+        ).toBeVisible();
+
+        await user.click(screen.getByRole("button", { name: "B" }));
+
+        expect(screen.getByRole("button", { name: "Expand B1" })).toBeVisible();
+        expect(screen.queryByText("B1x")).not.toBeInTheDocument();
+      });
+
+      it("marks the items that lead to the current page", () => {
+        // Detector is a NavLink, which sets its own aria-current from the
+        // route; SubNav's tests cover aria-current="page" on plain links.
+        renderHarness({ selected: "detector" });
+
+        expect(screen.getByRole("button", { name: "Devices" })).toHaveAttribute(
+          "aria-current",
+          "true",
+        );
+        expect(screen.getByRole("button", { name: "Setup" })).toHaveAttribute(
+          "aria-current",
+          "true",
+        );
+        expect(
+          screen.getByRole("link", { name: "Acquisition" }),
+        ).not.toHaveAttribute("aria-current");
+      });
+
+      it("applies topSpacing and bottomSpacing to the panel", () => {
         renderHarness({
-          initialOpen: true,
-          initialSubNavOpen: true,
+          selected: "general",
+          topSpacing: 40,
+          bottomSpacing: 20,
         });
 
-        expect(screen.getByRole("link", { name: "Setup" })).toBeVisible();
-        expect(
-          screen.getByRole("heading", { name: "Secondary" }),
-        ).toBeVisible();
-        expect(screen.getByRole("link", { name: "Detail" })).toBeVisible();
-      });
-
-      it("labels the secondary panel as a navigation landmark", () => {
-        renderHarness({ initialSubNavOpen: true });
-
-        expect(
-          screen.getByRole("navigation", { name: "Secondary navigation" }),
-        ).toBeVisible();
-      });
-
-      it("hides only the secondary panel when subNavOpen is false", () => {
-        renderHarness({
-          initialOpen: true,
-          initialSubNavOpen: false,
+        const panel = screen.getByRole("navigation", {
+          name: "Setup navigation",
         });
-
-        expect(screen.getByRole("link", { name: "Setup" })).toBeVisible();
-        expect(screen.queryByText("Secondary")).not.toBeVisible();
+        expect(getComputedStyle(panel.firstElementChild!).height).toBe("40px");
+        expect(getComputedStyle(panel.lastElementChild!).height).toBe("20px");
       });
 
-      it("renders no secondary panel when subNav is omitted", () => {
-        renderHarness({ withSubNav: false });
+      it("has no collapse button without setSubNavCollapsed", () => {
+        renderHarness({ selected: "general", collapsible: false });
 
-        expect(screen.getByRole("link", { name: "Setup" })).toBeVisible();
+        expect(panelHeading("Setup")).toBeVisible();
         expect(
-          screen.queryByRole("heading", { name: "Secondary" }),
+          screen.queryByRole("button", { name: "Collapse Setup navigation" }),
         ).not.toBeInTheDocument();
       });
     });
@@ -425,129 +812,227 @@ describe("SidebarNav", () => {
     describe("Mobile layout", () => {
       beforeEach(() => {
         mockedUseMediaQuery.mockReturnValue(false);
+        // Tests that end while drilled in leave their entry behind.
+        window.history.replaceState(null, "");
       });
 
-      it("shows only the sidebar when secondary nav is not open", () => {
-        renderHarness({
-          initialOpen: true,
-          initialSubNavOpen: false,
-        });
+      it("opens at the sidebar when the selected item has no panel", () => {
+        renderHarness({ selected: "acquisition" });
 
-        expect(screen.getByText("Setup")).toBeVisible();
-        expect(screen.queryByText("Secondary")).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Setup" })).toBeVisible();
+        expect(panelHeading("Setup")).not.toBeInTheDocument();
       });
 
-      it("hides the sidebar drawer and shows the secondary content in its own temporary drawer when the secondary panel opens", () => {
-        renderHarness({
-          initialOpen: true,
-          initialSubNavOpen: true,
-        });
+      it("opens at the sidebar when a sidebar item with a panel is itself selected", () => {
+        renderHarness({ selected: "analysis" });
 
-        expect(screen.queryByText("Setup")).not.toBeInTheDocument();
-        expect(screen.getByText("Secondary")).toBeVisible();
-        expect(screen.getByRole("link", { name: "Detail" })).toBeVisible();
+        expect(screen.getByRole("link", { name: "Analysis" })).toBeVisible();
+        expect(panelHeading("Analysis")).not.toBeInTheDocument();
+      });
+
+      it("opens straight into the panel when the current page is inside it", async () => {
+        renderHarness({ selected: "general" });
+
+        expect(panelHeading("Setup")).toBeVisible();
+        expect(screen.getByRole("link", { name: "General" })).toHaveClass(
+          "Mui-selected",
+        );
         expect(
-          screen.getByRole("navigation", { name: "Secondary navigation" }),
+          screen.queryByRole("button", { name: "Setup" }),
+        ).not.toBeInTheDocument();
+      });
+
+      it("opens into the panel again after the menu was closed from it", async () => {
+        const user = userEvent.setup();
+        renderHarness({ selected: "general" });
+
+        await user.click(document.querySelector(".MuiBackdrop-root")!);
+        await waitFor(() =>
+          expect(panelHeading("Setup")).not.toBeInTheDocument(),
+        );
+
+        await user.click(screen.getByRole("button", { name: "Open menu" }));
+
+        expect(
+          await screen.findByRole("heading", { name: "Setup" }),
         ).toBeVisible();
-        // Only one drawer mounted at a time on mobile - the sidebar's is
-        // closed (and unmounted), the secondary content's is open.
-        expect(document.querySelectorAll(".MuiDrawer-root")).toHaveLength(1);
       });
 
-      it("closes the secondary drawer when a nav item inside it is clicked", async () => {
+      it("still drills back to the sidebar from a panel it opened into", async () => {
         const user = userEvent.setup();
-        renderHarness({
-          initialOpen: true,
-          initialSubNavOpen: true,
-        });
+        renderHarness({ selected: "general" });
 
-        await user.click(screen.getByRole("link", { name: "Detail" }));
+        await user.click(screen.getByRole("button", { name: "Back" }));
 
-        await waitFor(() => {
-          expect(screen.queryByText("Secondary")).not.toBeInTheDocument();
-        });
+        await waitFor(() =>
+          expect(panelHeading("Setup")).not.toBeInTheDocument(),
+        );
+        expect(screen.getByRole("button", { name: "Setup" })).toBeVisible();
       });
 
-      it("closes the secondary drawer when the backdrop is clicked", async () => {
+      it("drills into the panel in place of the sidebar when its item is clicked", async () => {
         const user = userEvent.setup();
-        renderHarness({
-          initialOpen: true,
-          initialSubNavOpen: true,
-        });
+        renderHarness();
 
-        const backdrop = document.querySelector(".MuiBackdrop-root");
-        expect(backdrop).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Setup" }));
 
-        await user.click(backdrop!);
-
-        await waitFor(() => {
-          expect(screen.queryByText("Secondary")).not.toBeInTheDocument();
-        });
+        await waitFor(() =>
+          expect(
+            screen.queryByRole("button", { name: "Setup" }),
+          ).not.toBeInTheDocument(),
+        );
+        expect(panelHeading("Setup")).toBeVisible();
+        expect(
+          screen.getByRole("navigation", { name: "Setup navigation" }),
+        ).toBeVisible();
+        expect(
+          screen.queryByRole("button", { name: "Collapse Setup navigation" }),
+        ).not.toBeInTheDocument();
       });
 
       it("drills back to the sidebar via the back button", async () => {
         const user = userEvent.setup();
-        renderHarness({
-          initialOpen: true,
-          initialSubNavOpen: true,
-        });
+        renderHarness();
 
-        expect(screen.queryByText("Setup")).not.toBeInTheDocument();
-
+        await user.click(screen.getByRole("button", { name: "Setup" }));
         await user.click(screen.getByRole("button", { name: "Back" }));
 
-        await waitFor(() => {
-          expect(screen.queryByText("Secondary")).not.toBeInTheDocument();
-        });
-        expect(screen.getByText("Setup")).toBeVisible();
+        await waitFor(() =>
+          expect(panelHeading("Setup")).not.toBeInTheDocument(),
+        );
+        expect(screen.getByRole("button", { name: "Setup" })).toBeVisible();
       });
 
-      it("renders no secondary panel when subNav is omitted", () => {
-        renderHarness({ withSubNav: false });
-
-        expect(screen.getByText("Setup")).toBeVisible();
-        expect(screen.queryByText("Secondary")).not.toBeInTheDocument();
-      });
-
-      it("still reaches the sidebar via the back button even if secondary nav opened while open was false", async () => {
-        // Opens the secondary panel without the sidebar ever having been
-        // marked open first (e.g. deep-linking straight into it) - exercises
-        // SidebarNav's self-heal of `open`.
+      it("drills back to the sidebar on a popstate event", async () => {
         const user = userEvent.setup();
-        renderHarness({
-          initialOpen: false,
-          initialSubNavOpen: true,
-        });
+        renderHarness();
 
-        await waitFor(() => {
-          expect(screen.getByRole("button", { name: "Back" })).toBeVisible();
-        });
-        await user.click(screen.getByRole("button", { name: "Back" }));
+        await user.click(screen.getByRole("button", { name: "Setup" }));
+        expect(panelHeading("Setup")).toBeVisible();
 
-        await waitFor(() => {
-          expect(screen.queryByText("Secondary")).not.toBeInTheDocument();
-        });
-        expect(screen.getByText("Setup")).toBeVisible();
-      });
-
-      it("responds to a popstate notification (e.g. a real device/browser back navigation) by drilling back to the sidebar", async () => {
-        renderHarness({
-          initialOpen: true,
-          initialSubNavOpen: true,
-        });
-
-        expect(screen.queryByText("Setup")).not.toBeInTheDocument();
-
-        // SidebarNav pushed a history entry when the secondary panel opened
-        // (see the effect in SidebarNav.tsx), so dispatching the same
-        // "popstate" event a real back navigation would fire is a faithful
-        // simulation of the user pressing back, not just an arbitrary event.
+        // SidebarNav pushed a history entry when it drilled in, so this is
+        // the event a real device/browser back action fires.
         window.dispatchEvent(new PopStateEvent("popstate"));
 
-        await waitFor(() => {
-          expect(screen.queryByText("Secondary")).not.toBeInTheDocument();
-        });
-        expect(screen.getByText("Setup")).toBeVisible();
+        await waitFor(() =>
+          expect(panelHeading("Setup")).not.toBeInTheDocument(),
+        );
+        expect(screen.getByRole("button", { name: "Setup" })).toBeVisible();
+      });
+
+      it("closes both drawers when a link in the panel is clicked", async () => {
+        const user = userEvent.setup();
+        const onSetOpen = vi.fn();
+        renderHarness({ onSetOpen });
+
+        await user.click(screen.getByRole("button", { name: "Setup" }));
+        await user.click(screen.getByRole("link", { name: "General" }));
+
+        expect(onSetOpen).toHaveBeenLastCalledWith(false);
+        await waitFor(() =>
+          expect(panelHeading("Setup")).not.toBeInTheDocument(),
+        );
+        expect(screen.queryByText("Acquisition")).not.toBeInTheDocument();
+      });
+
+      it("keeps the panel open when a row is only expanded", async () => {
+        const user = userEvent.setup();
+        const onSetOpen = vi.fn();
+        renderHarness({ onSetOpen });
+
+        await user.click(screen.getByRole("button", { name: "Setup" }));
+        await user.click(screen.getByRole("button", { name: "Devices" }));
+
+        expect(onSetOpen).not.toHaveBeenCalled();
+        expect(screen.getByRole("link", { name: "Detector" })).toBeVisible();
+      });
+
+      it("takes its history entry off again when drilling out with the back arrow", async () => {
+        const user = userEvent.setup();
+        renderHarness();
+        const startLength = window.history.length;
+
+        for (let cycle = 0; cycle < 3; cycle++) {
+          await user.click(screen.getByRole("button", { name: "Setup" }));
+          expect(window.history.state?.sidebarNavSubNavOpen).toBe(true);
+          await user.click(screen.getByRole("button", { name: "Back" }));
+          await waitFor(() =>
+            expect(window.history.state?.sidebarNavSubNavOpen).toBeFalsy(),
+          );
+          await waitFor(() =>
+            expect(panelHeading("Setup")).not.toBeInTheDocument(),
+          );
+        }
+
+        // Each new entry replaces the one taken off, so the history doesn't grow.
+        expect(window.history.length).toBeLessThanOrEqual(startLength + 1);
+      });
+
+      it("takes its history entry off when the backdrop closes the panel", async () => {
+        const user = userEvent.setup();
+        renderHarness();
+
+        await user.click(screen.getByRole("button", { name: "Setup" }));
+        await user.click(document.querySelector(".MuiBackdrop-root")!);
+
+        await waitFor(() =>
+          expect(window.history.state?.sidebarNavSubNavOpen).toBeFalsy(),
+        );
+      });
+
+      it("returns focus to the sidebar item after drilling out", async () => {
+        const user = userEvent.setup();
+        renderHarness();
+
+        await user.click(screen.getByRole("button", { name: "Setup" }));
+        await user.click(screen.getByRole("button", { name: "Back" }));
+
+        await waitFor(() =>
+          expect(screen.getByRole("button", { name: "Setup" })).toHaveFocus(),
+        );
+      });
+
+      it("moves the panel beside the sidebar and drops its history entry when resized to desktop", async () => {
+        const user = userEvent.setup();
+        const { rerenderWith } = renderHarness();
+
+        await user.click(screen.getByRole("button", { name: "Setup" }));
+        mockedUseMediaQuery.mockReturnValue(true);
+        rerenderWith({});
+
+        await waitFor(() =>
+          expect(window.history.state?.sidebarNavSubNavOpen).toBeFalsy(),
+        );
+        expect(screen.getByRole("button", { name: "Setup" })).toBeVisible();
+        expect(panelHeading("Setup")).toBeVisible();
+      });
+
+      it("applies topSpacing and bottomSpacing to the panel drawer", async () => {
+        const user = userEvent.setup();
+        renderHarness({ topSpacing: 40, bottomSpacing: 20 });
+
+        await user.click(screen.getByRole("button", { name: "Setup" }));
+
+        const paper = screen
+          .getByRole("navigation", { name: "Setup navigation" })
+          .closest(".MuiDrawer-paper")!;
+        expect(getComputedStyle(paper.firstElementChild!).height).toBe("40px");
+        expect(getComputedStyle(paper.lastElementChild!).height).toBe("20px");
+      });
+
+      it("closes both drawers when the backdrop is clicked", async () => {
+        const user = userEvent.setup();
+        const onSetOpen = vi.fn();
+        renderHarness({ onSetOpen });
+
+        await user.click(screen.getByRole("button", { name: "Setup" }));
+        const backdrop = document.querySelector(".MuiBackdrop-root");
+        await user.click(backdrop!);
+
+        expect(onSetOpen).toHaveBeenLastCalledWith(false);
+        await waitFor(() =>
+          expect(panelHeading("Setup")).not.toBeInTheDocument(),
+        );
       });
     });
   });

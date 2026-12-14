@@ -2,6 +2,7 @@ import {
   Box,
   Divider,
   Drawer,
+  IconButton,
   List,
   ListItem,
   ListItemButton,
@@ -11,10 +12,23 @@ import {
   Tooltip,
 } from "@mui/material";
 import { useTheme, Theme } from "@mui/material/styles";
-import { Fragment, useEffect, useRef, type ReactNode } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import useMediaQuery from "@mui/material/useMediaQuery";
+import {
+  ListIndentDecrease,
+  ListIndentIncrease,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from "lucide-react";
 import { SubNav, type SubNavProps } from "./SubNav";
-import { NAV_WIDTH, type NavItem } from "./types";
+import { NAV_WIDTH, type NavItem, type NavItemLinkProps } from "./types";
 
 type Navigation = NavItemGroup[];
 
@@ -23,10 +37,22 @@ type NavItemGroup = {
   navItems: NavItemDefinition[];
 };
 
+/**
+ * The secondary panel for one sidebar item. Its items, and their children,
+ * are the second and third levels of the navigation tree.
+ */
+type SubNavDefinition = Omit<SubNavProps, "onBack" | "titleEndSlot">;
+
+/**
+ * A sidebar item. It needs `linkProps`, `subNav` or both: an item with only
+ * `subNav` opens its panel without navigating.
+ */
 type NavItemDefinition = NavItem & {
   icon: NonNullable<NavItem["icon"]>;
-  linkProps: NonNullable<NavItem["linkProps"]>;
-};
+} & (
+    | { linkProps: NavItemLinkProps; subNav?: SubNavDefinition }
+    | { linkProps?: NavItemLinkProps; subNav: SubNavDefinition }
+  );
 
 const getPrimaryNavWidth = (open: boolean) =>
   (open ? NAV_WIDTH : NAV_WIDTH / 4) + 1; // +1 pixel for the border
@@ -43,6 +69,10 @@ export const drawerTransition = (theme: Theme, opening: boolean) => {
 };
 
 type SidebarNavProps = {
+  /**
+   * The navigation tree. Sidebar items are the first level; an item's
+   * `subNav` holds the second level, and its items' `children` the third.
+   */
   navigation: Navigation;
 
   open: boolean;
@@ -61,131 +91,330 @@ type SidebarNavProps = {
   /** Rendered pinned to the bottom of the drawer, outside the scrollable area. */
   footerSlot?: ReactNode;
 
-  /** Omit to render the primary nav only, with no secondary panel at all. */
-  subNav?: Omit<SubNavProps, "onBack">;
+  /**
+   * Desktop only: show a button at the top of the sidebar that toggles it
+   * between full width and icons only. For apps without an app bar menu
+   * button; on mobile the app still needs its own button to open the drawer.
+   */
+  showMenuButton?: boolean;
 
   /**
-   * Desktop: whether the secondary panel is shown side-by-side.
-   * Mobile: whether the view has drilled into the secondary panel.
-   * One flag serves both responsive roles by design - see the derivation of
-   * `effectiveOpen` below. Required whenever `subNav` is provided.
+   * Desktop only: whether the `subNav` panel is collapsed. Pass
+   * `setSubNavCollapsed` too, and render a `SubNavExpandButton` in your
+   * content while this is true, so the panel can be opened again.
    */
-  subNavOpen?: boolean;
-  setSubNavOpen?: (open: boolean) => void;
+  subNavCollapsed?: boolean;
+  /**
+   * Give this to add a collapse button to the panel's header. SidebarNav
+   * also calls it with `false` when the active item has no panel, or when
+   * an item with a panel is clicked.
+   */
+  setSubNavCollapsed?: (collapsed: boolean) => void;
 };
 
+const EXPAND_BUTTON_ATTRIBUTE = "data-subnav-expand-button";
+const ITEM_KEY_ATTRIBUTE = "data-sidebar-nav-item";
+const HISTORY_STATE_KEY = "sidebarNavSubNavOpen";
+
+type ItemKey = string;
+
+const itemKey = (groupIndex: number, itemIndex: number): ItemKey =>
+  `${groupIndex}-${itemIndex}`;
+
+function hasSelectedDescendant(item: NavItemDefinition) {
+  return !!item.subNav?.groups.some((group) =>
+    group.items.some(
+      (child) =>
+        child.selected ||
+        child.children?.some((grandchild) => grandchild.selected),
+    ),
+  );
+}
+
 /**
- * Primary navigation, with an optional contextual secondary panel alongside
- * it. Without `subNav` this is just the collapsing/expanding primary
- * drawer. With it, SidebarNav also owns the responsive behaviour between the
- * two: on mobile only one temporary drawer can be visible at a time, so
- * drilling into the secondary content implicitly hides the primary sidebar,
- * and its back affordance is a pure consequence of flipping
- * `subNavOpen` back to false. On desktop both are shown side by side,
- * the secondary content in a plain panel rather than a drawer.
+ * The first sidebar item that is selected or holds a selected item, and the
+ * position of the selected item itself, so a move between pages under the
+ * same sidebar item still counts as a change.
+ */
+function findSelection(navigation: Navigation) {
+  for (const [groupIndex, group] of navigation.entries()) {
+    for (const [itemIndex, item] of group.navItems.entries()) {
+      const key = itemKey(groupIndex, itemIndex);
+      if (item.selected) return { key, path: key };
+      for (const [subGroupIndex, subGroup] of (
+        item.subNav?.groups ?? []
+      ).entries()) {
+        for (const [subIndex, subItem] of subGroup.items.entries()) {
+          const subPath = `${key}/${subGroupIndex}-${subIndex}`;
+          if (subItem.selected) return { key, path: subPath };
+          const childIndex =
+            subItem.children?.findIndex((child) => child.selected) ?? -1;
+          if (childIndex >= 0) return { key, path: `${subPath}/${childIndex}` };
+        }
+      }
+    }
+  }
+  return { key: undefined, path: undefined };
+}
+
+function findItem(navigation: Navigation, key: ItemKey | undefined) {
+  if (key === undefined) return undefined;
+  const [groupIndex, itemIndex] = key.split("-").map(Number);
+  return navigation[groupIndex]?.navItems[itemIndex];
+}
+
+/**
+ * Primary navigation, with a contextual secondary panel for any sidebar item
+ * that has a `subNav`. SidebarNav tracks which sidebar item is active, from
+ * the `selected` flags in `navigation` and from clicks, and shows that item's
+ * panel. On desktop the panel sits beside the sidebar and can be collapsed.
+ * On mobile only one temporary drawer is visible at a time: choosing an item
+ * with a `subNav` drills into its panel, and the back arrow or the device
+ * back action returns to the sidebar.
  */
 function SidebarNav(props: SidebarNavProps) {
   const theme = useTheme();
   const desktopLayout = useMediaQuery(theme.breakpoints.up("sm"));
+  const collapsible = !!props.setSubNavCollapsed;
+  const collapsed = collapsible && !!props.subNavCollapsed;
 
-  const subNavOpen = props.subNavOpen ?? false;
-  const subNavLabel = props.subNav?.title
-    ? `${props.subNav.title} navigation`
+  // The data wins whenever its selection changes, so a route change or deep
+  // link opens the right panel; a click wins until the data next changes.
+  const { key: selectedKey, path: selectedPath } = findSelection(
+    props.navigation,
+  );
+  const [activeKey, setActiveKey] = useState(selectedKey);
+  const [prevSelectedPath, setPrevSelectedPath] = useState(selectedPath);
+  if (selectedPath !== prevSelectedPath) {
+    setPrevSelectedPath(selectedPath);
+    setActiveKey(selectedKey);
+  }
+
+  const subNav = findItem(props.navigation, activeKey)?.subNav;
+  const anySubNav = props.navigation.some((group) =>
+    group.navItems.some((item) => item.subNav),
+  );
+  const subNavLabel = subNav?.title
+    ? `${subNav.title} navigation`
     : "Secondary navigation";
 
-  const effectiveOpen = desktopLayout ? props.open : props.open && !subNavOpen;
+  const panelOpen = !!subNav && !collapsed;
 
-  // Mobile: the back affordance (device/browser back, or the panel's own
-  // back arrow) only has something to fall back to if `open` is true once
-  // `subNavOpen` flips false again. A consumer can open the secondary
-  // panel without `open` set yet - e.g. deep-linking straight into it - so
-  // this self-heals that invariant.
-  const setOpenRef = useRef(props.setOpen);
-  setOpenRef.current = props.setOpen;
-
+  // A collapsed flag with no panel to expand would leave the app showing an
+  // expand button that does nothing.
+  const setCollapsedRef = useRef(props.setSubNavCollapsed);
+  setCollapsedRef.current = props.setSubNavCollapsed;
   useEffect(() => {
-    if (!desktopLayout && subNavOpen) {
-      setOpenRef.current(true);
+    if (collapsed && !subNav) {
+      setCollapsedRef.current?.(false);
     }
-  }, [desktopLayout, subNavOpen]);
+  }, [collapsed, subNav]);
 
-  // Mobile: drilling into the secondary panel pushes a history entry, so the
+  // Mobile: whether the view has drilled into the panel. Closing the drawers
+  // from outside (e.g. an app bar menu button) also drills back out.
+  const [drilledIn, setDrilledIn] = useState(false);
+  // Mobile: opening the menu while on a page inside a panel goes straight to
+  // that panel, so its sibling pages are one tap away. The mount counts as
+  // an opening, for an app that starts with the menu open.
+  const [prevOpen, setPrevOpen] = useState(false);
+  if (props.open !== prevOpen) {
+    setPrevOpen(props.open);
+    const selectedItem = findItem(props.navigation, selectedKey);
+    if (
+      props.open &&
+      !desktopLayout &&
+      selectedItem?.subNav &&
+      hasSelectedDescendant(selectedItem)
+    ) {
+      setActiveKey(selectedKey);
+      setDrilledIn(true);
+    }
+  } else if (drilledIn && (!props.open || !subNav)) {
+    setDrilledIn(false);
+  }
+
+  // Collapsing or expanding hides the button that was pressed, so focus moves
+  // to the button that takes its place instead of dropping to the top of the
+  // page. The expand button lives in the app's content, so it is found by
+  // its attribute.
+  const collapseButtonRef = useRef<HTMLButtonElement>(null);
+  const collapsePressed = useRef(false);
+  const wasCollapsed = useRef(collapsed);
+  useEffect(() => {
+    if (collapsed && collapsePressed.current) {
+      collapsePressed.current = false;
+      document
+        .querySelector<HTMLElement>(`[${EXPAND_BUTTON_ATTRIBUTE}]`)
+        ?.focus({ preventScroll: true });
+    }
+    // The expand button unmounts once pressed, leaving focus on the body;
+    // any other way of expanding (e.g. clicking a sidebar item) keeps focus.
+    if (
+      wasCollapsed.current &&
+      !collapsed &&
+      document.activeElement === document.body
+    ) {
+      collapseButtonRef.current?.focus({ preventScroll: true });
+    }
+    wasCollapsed.current = collapsed;
+  }, [collapsed]);
+
+  // Mobile: drilling into the panel pushes a history entry, so the
   // device/browser back action steps back to the sidebar (a popstate we
-  // handle ourselves) instead of leaving the page entirely.
-  const setSubNavOpenRef = useRef(props.setSubNavOpen);
-  setSubNavOpenRef.current = props.setSubNavOpen;
-
+  // handle ourselves) instead of leaving the page entirely. Drilling out any
+  // other way takes the entry off again, so it can't leave a dead Back step.
+  // After a link click the new page's entry sits on top of it, so it stays;
+  // it has the previous page's URL, so Back still lands where expected.
+  const drilledInOnMobile = !desktopLayout && drilledIn;
+  const historyEntryPushed = useRef(false);
   useEffect(() => {
-    if (desktopLayout || !subNavOpen) {
-      return;
+    if (drilledInOnMobile) {
+      if (!historyEntryPushed.current) {
+        window.history.pushState(
+          { ...window.history.state, [HISTORY_STATE_KEY]: true },
+          "",
+        );
+        historyEntryPushed.current = true;
+      }
+      const onPopState = () => {
+        historyEntryPushed.current = false;
+        setDrilledIn(false);
+      };
+      window.addEventListener("popstate", onPopState);
+      return () => window.removeEventListener("popstate", onPopState);
     }
 
-    window.history.pushState({ subNavOpen: true }, "");
-    const onPopState = () => setSubNavOpenRef.current?.(false);
-    window.addEventListener("popstate", onPopState);
+    if (historyEntryPushed.current) {
+      historyEntryPushed.current = false;
+      if (window.history.state?.[HISTORY_STATE_KEY]) {
+        window.history.back();
+      }
+    }
+  }, [drilledInOnMobile]);
 
-    return () => window.removeEventListener("popstate", onPopState);
-  }, [desktopLayout, subNavOpen]);
+  // Mobile: drilling out reopens the sidebar drawer, whose focus trap would
+  // otherwise put focus on the drawer itself rather than the item the user
+  // drilled in from.
+  const wasDrilledIn = useRef(drilledIn);
+  useEffect(() => {
+    if (wasDrilledIn.current && !drilledIn && props.open && !desktopLayout) {
+      document
+        .querySelector<HTMLElement>(`[${ITEM_KEY_ATTRIBUTE}="${activeKey}"]`)
+        ?.focus();
+    }
+    wasDrilledIn.current = drilledIn;
+  }, [drilledIn, props.open, desktopLayout, activeKey]);
+
+  const onItemClick = (
+    key: ItemKey,
+    item: NavItemDefinition,
+    event: MouseEvent,
+  ) => {
+    setActiveKey(key);
+    if (!item.subNav) return;
+    if (collapsed) props.setSubNavCollapsed?.(false);
+    if (!desktopLayout) {
+      // Keep the sidebar drawer's close-on-select from closing everything.
+      event.stopPropagation();
+      setDrilledIn(true);
+    }
+  };
+
+  const collapseButton =
+    desktopLayout && collapsible ? (
+      <Tooltip title={`Collapse ${subNavLabel}`}>
+        <IconButton
+          ref={collapseButtonRef}
+          size="small"
+          edge="end"
+          aria-label={`Collapse ${subNavLabel}`}
+          onClick={() => {
+            collapsePressed.current = true;
+            props.setSubNavCollapsed?.(true);
+          }}
+        >
+          <PanelLeftClose size={20} strokeWidth={1.75} aria-hidden />
+        </IconButton>
+      </Tooltip>
+    ) : undefined;
 
   return (
     <>
       <PrimaryNav
         navigation={props.navigation}
-        open={effectiveOpen}
+        open={desktopLayout ? props.open : props.open && !drilledIn}
         setOpen={props.setOpen}
+        activeKey={activeKey}
+        onItemClick={onItemClick}
         topSpacing={props.topSpacing}
         bottomSpacing={props.bottomSpacing}
         afterNavSlot={props.afterNavSlot}
         footerSlot={props.footerSlot}
+        showMenuButton={props.showMenuButton}
       />
-      {props.subNav &&
-        (desktopLayout ? (
-          <SubNavPanel
-            open={subNavOpen}
-            topSpacing={props.topSpacing}
-            bottomSpacing={props.bottomSpacing}
-            label={subNavLabel}
-          >
-            <SubNav {...props.subNav} />
-          </SubNavPanel>
-        ) : (
-          <Drawer
-            variant="temporary"
-            open={subNavOpen}
-            onClose={() => props.setSubNavOpen?.(false)}
-            onClick={() => props.setSubNavOpen?.(false)} // close after making a selection
-            sx={{
-              width: NAV_WIDTH,
-              flexShrink: 0,
-              [`& .MuiDrawer-paper`]: {
-                width: NAV_WIDTH,
-                boxSizing: "border-box",
-                backgroundImage: "none",
-                bgcolor: theme.palette.surface.elevated(1),
-                borderRight: "1px solid",
-                borderColor: "divider",
-              },
-            }}
-          >
-            <TopSpacer height={props.topSpacing} />
-            <Box
-              component="nav"
-              aria-label={subNavLabel}
-              sx={{
-                display: "flex",
-                flexDirection: "column",
-                flex: 1,
-                minHeight: 0,
-              }}
+      {desktopLayout
+        ? subNav && (
+            <SubNavPanel
+              open={panelOpen}
+              topSpacing={props.topSpacing}
+              bottomSpacing={props.bottomSpacing}
+              label={subNavLabel}
             >
               <SubNav
-                {...props.subNav}
-                onBack={() => props.setSubNavOpen?.(false)}
+                key={activeKey}
+                {...subNav}
+                titleEndSlot={collapseButton}
               />
-            </Box>
-            <BottomSpacer height={props.bottomSpacing} />
-          </Drawer>
-        ))}
+            </SubNavPanel>
+          )
+        : anySubNav && (
+            <Drawer
+              variant="temporary"
+              open={drilledIn}
+              onClose={() => props.setOpen(false)}
+              onClick={(event) => {
+                // Choosing a destination closes both drawers, dropping all the
+                // way to the main content. Other clicks (expanding a row, the
+                // back arrow) leave them open.
+                if ((event.target as Element).closest("a[href]")) {
+                  props.setOpen(false);
+                }
+              }}
+              sx={{
+                width: NAV_WIDTH,
+                flexShrink: 0,
+                [`& .MuiDrawer-paper`]: {
+                  width: NAV_WIDTH,
+                  boxSizing: "border-box",
+                  backgroundImage: "none",
+                  bgcolor: theme.palette.surface.elevated(1),
+                  borderRight: "1px solid",
+                  borderColor: "divider",
+                },
+              }}
+            >
+              <TopSpacer height={props.topSpacing} />
+              {subNav && (
+                <Box
+                  component="nav"
+                  aria-label={subNavLabel}
+                  sx={{
+                    display: "flex",
+                    flexDirection: "column",
+                    flex: 1,
+                    minHeight: 0,
+                  }}
+                >
+                  <SubNav
+                    key={activeKey}
+                    {...subNav}
+                    onBack={() => setDrilledIn(false)}
+                  />
+                </Box>
+              )}
+              <BottomSpacer height={props.bottomSpacing} />
+            </Drawer>
+          )}
     </>
   );
 }
@@ -240,6 +469,12 @@ type PrimaryNavProps = {
   navigation: Navigation;
   open: boolean;
   setOpen: (open: boolean) => void;
+  activeKey: ItemKey | undefined;
+  onItemClick: (
+    key: ItemKey,
+    item: NavItemDefinition,
+    event: MouseEvent,
+  ) => void;
   /**
    * Height above navigation, in pixels or any CSS length. Defaults to the MUI
    * Toolbar height, which changes with screen size; a custom value does not.
@@ -251,6 +486,7 @@ type PrimaryNavProps = {
   afterNavSlot?: ReactNode;
   /** Rendered pinned to the bottom of the drawer, outside the scrollable area. */
   footerSlot?: ReactNode;
+  showMenuButton?: boolean;
 };
 
 /**
@@ -285,9 +521,37 @@ function PermanentDrawer(props: PrimaryNavProps) {
       })}
     >
       <TopSpacer height={props.topSpacing} />
+      {props.showMenuButton && (
+        <MenuButton open={props.open} setOpen={props.setOpen} />
+      )}
       <DrawerContent {...props} />
       <BottomSpacer height={props.bottomSpacing} />
     </Drawer>
+  );
+}
+
+function MenuButton(props: {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+}) {
+  const label = props.open ? "Collapse sidebar" : "Expand sidebar";
+  return (
+    // Lines the icon up with the nav item icons below it.
+    <Box sx={{ px: 1.5, pt: 1, flexShrink: 0 }}>
+      <Tooltip title={label} placement="right">
+        <IconButton
+          aria-label={label}
+          aria-expanded={props.open}
+          onClick={() => props.setOpen(!props.open)}
+        >
+          {props.open ? (
+            <ListIndentDecrease size={20} strokeWidth={1.75} aria-hidden />
+          ) : (
+            <ListIndentIncrease size={20} strokeWidth={1.75} aria-hidden />
+          )}
+        </IconButton>
+      </Tooltip>
+    </Box>
   );
 }
 
@@ -365,7 +629,18 @@ function DrawerContent(props: PrimaryNavProps) {
   );
 }
 
-function NavigationItems({ navigation, open, afterNavSlot }: PrimaryNavProps) {
+function NavigationItems({
+  navigation,
+  open,
+  afterNavSlot,
+  activeKey,
+  onItemClick,
+}: PrimaryNavProps) {
+  // Only one item looks selected. While an item's panel is shown, that item
+  // is the one highlighted, even if the current page sits under another
+  // item; aria-current still marks the current page.
+  const panelItemActive = !!findItem(navigation, activeKey)?.subNav;
+
   return (
     <Box sx={{ overflow: "auto", flex: 1, minHeight: 0 }}>
       <List
@@ -378,11 +653,22 @@ function NavigationItems({ navigation, open, afterNavSlot }: PrimaryNavProps) {
           <Fragment key={groupIndex}>
             {groupIndex > 0 && <SectionDivider />}
             {group.navItems.map((item, itemIndex) => {
+              const key = itemKey(groupIndex, itemIndex);
               return (
                 <PrimaryNavItem
                   key={itemIndex}
                   definition={item}
                   sidebarOpen={open}
+                  selected={
+                    panelItemActive || item.subNav
+                      ? key === activeKey
+                      : item.selected
+                  }
+                  // A router link marks itself `.active` from the route; that
+                  // highlight gives way to the item whose panel is shown.
+                  ignoreActiveLink={panelItemActive && key !== activeKey}
+                  onClick={(event) => onItemClick(key, item, event)}
+                  itemKey={key}
                 />
               );
             })}
@@ -405,6 +691,10 @@ function SectionDivider() {
 interface PrimaryNavItemProps {
   definition: NavItemDefinition;
   sidebarOpen: boolean;
+  selected?: boolean;
+  onClick: (event: MouseEvent) => void;
+  itemKey: ItemKey;
+  ignoreActiveLink?: boolean;
 }
 
 function PrimaryNavItem(props: PrimaryNavItemProps) {
@@ -429,11 +719,22 @@ function PrimaryNavItem(props: PrimaryNavItemProps) {
     <ListItem disablePadding sx={{ mb: 0.5 }}>
       <ListItemButton
         {...item.linkProps}
-        selected={props.definition.selected}
+        onClick={props.onClick}
+        selected={props.selected}
+        aria-current={
+          item.selected
+            ? "page"
+            : hasSelectedDescendant(item)
+              ? "true"
+              : undefined
+        }
+        {...{ [ITEM_KEY_ATTRIBUTE]: props.itemKey }}
         sx={{
           p: 1,
           borderRadius: 2,
-          "&.active, &.Mui-selected": {
+          [props.ignoreActiveLink
+            ? "&.Mui-selected"
+            : "&.active, &.Mui-selected"]: {
             bgcolor: "action.selected",
             color: "primary.onContainer",
           },
@@ -465,5 +766,44 @@ function PrimaryNavItem(props: PrimaryNavItemProps) {
   );
 }
 
-export type { SidebarNavProps, Navigation, NavItemGroup, NavItemDefinition };
-export { SidebarNav };
+type SubNavExpandButtonProps = {
+  onClick: () => void;
+  /** Defaults to "Expand navigation". */
+  label?: string;
+};
+
+/**
+ * Opens a collapsed `subNav` panel. Render it in your content, for example
+ * beside the page title, while `subNavCollapsed` is true. It renders nothing
+ * on mobile, where the panel doesn't collapse.
+ */
+function SubNavExpandButton(props: SubNavExpandButtonProps) {
+  const theme = useTheme();
+  const desktopLayout = useMediaQuery(theme.breakpoints.up("sm"));
+  const label = props.label ?? "Expand navigation";
+
+  if (!desktopLayout) return null;
+
+  return (
+    <Tooltip title={label}>
+      <IconButton
+        size="small"
+        aria-label={label}
+        onClick={props.onClick}
+        {...{ [EXPAND_BUTTON_ATTRIBUTE]: "" }}
+      >
+        <PanelLeftOpen size={20} strokeWidth={1.75} aria-hidden />
+      </IconButton>
+    </Tooltip>
+  );
+}
+
+export type {
+  SidebarNavProps,
+  Navigation,
+  NavItemGroup,
+  NavItemDefinition,
+  SubNavDefinition,
+  SubNavExpandButtonProps,
+};
+export { SidebarNav, SubNavExpandButton };

@@ -1,7 +1,7 @@
 import type { ElementType, ReactNode } from "react";
 
 /** Shared link-prop union for any link-bearing row across navigation components. */
-export type LinkProps = ExternalLinkProps | InternalLinkProps;
+export type NavItemLinkProps = ExternalLinkProps | InternalLinkProps;
 
 /** For native anchor tags */
 export type ExternalLinkProps = {
@@ -24,7 +24,7 @@ export const NAV_WIDTH = 256;
 export type NavItem = {
   label: string;
   icon?: ReactNode;
-  linkProps?: LinkProps;
+  linkProps?: NavItemLinkProps;
   selected?: boolean;
 };
 

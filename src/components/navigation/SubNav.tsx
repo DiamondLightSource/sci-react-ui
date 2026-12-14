@@ -9,6 +9,7 @@ import {
   ListItemIcon,
   ListItemText,
   ListSubheader,
+  Tooltip,
   Typography,
 } from "@mui/material";
 import { Theme } from "@mui/material/styles";
@@ -75,7 +76,7 @@ function SubNav(props: SubNavProps) {
                     color: "text.secondary",
                     bgcolor: "transparent",
                     lineHeight: 2.5,
-                    pl: 5,
+                    px: 1,
                   }}
                 >
                   {group.subheader}
@@ -108,14 +109,16 @@ function SubNavHeader(props: SubNavProps) {
     <Box sx={{ px: 2, pt: 2, pb: 1 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
         {props.onBack && (
-          <IconButton
-            onClick={props.onBack}
-            aria-label="Back"
-            edge="start"
-            size="small"
-          >
-            <ArrowLeft size={20} strokeWidth={1.75} aria-hidden />
-          </IconButton>
+          <Tooltip title="Back">
+            <IconButton
+              onClick={props.onBack}
+              aria-label="Back"
+              edge="start"
+              size="small"
+            >
+              <ArrowLeft size={20} strokeWidth={1.75} aria-hidden />
+            </IconButton>
+          </Tooltip>
         )}
         {props.title && (
           <Typography variant="h6" component="h2" noWrap>
@@ -193,6 +196,7 @@ function SubNavItem({
 
   const iconSize = dense ? 28 : 32;
   const buttonSx = getItemButtonSx(dense);
+  const toggleLabel = `${expanded ? "Collapse" : "Expand"} ${item.label}`;
 
   return (
     <>
@@ -204,19 +208,21 @@ function SubNavItem({
             // A sibling of ListItemButton, not nested inside it - MUI's
             // ButtonBase renders a native <button>, and nesting one inside
             // another breaks click handling and is invalid HTML.
-            <IconButton
-              size="small"
-              aria-label={`${expanded ? "Collapse" : "Expand"} ${item.label}`}
-              aria-expanded={expanded}
-              onClick={toggleFromEvent}
-              sx={{
-                transform: expanded ? "rotate(180deg)" : "none",
-                transition: (theme: Theme) =>
-                  theme.transitions.create("transform"),
-              }}
-            >
-              <ChevronDown size={20} strokeWidth={1.75} />
-            </IconButton>
+            <Tooltip title={toggleLabel}>
+              <IconButton
+                size="small"
+                aria-label={toggleLabel}
+                aria-expanded={expanded}
+                onClick={toggleFromEvent}
+                sx={{
+                  transform: expanded ? "rotate(180deg)" : "none",
+                  transition: (theme: Theme) =>
+                    theme.transitions.create("transform"),
+                }}
+              >
+                <ChevronDown size={20} strokeWidth={1.75} aria-hidden />
+              </IconButton>
+            </Tooltip>
           )
         }
       >
@@ -224,6 +230,7 @@ function SubNavItem({
           {...(item.linkProps ?? {})}
           onClick={onRowClick}
           selected={item.selected}
+          aria-current={item.selected ? "page" : isActive ? "true" : undefined}
           dense={dense}
           sx={{ ...buttonSx, pr: hasChildren ? 5 : buttonSx.px }}
           aria-label={item.label}
@@ -268,6 +275,7 @@ function SubNavChildItem({ item, dense }: { item: NavItem; dense: boolean }) {
       <ListItemButton
         {...(item.linkProps ?? {})}
         selected={item.selected}
+        aria-current={item.selected ? "page" : undefined}
         dense={dense}
         sx={getItemButtonSx(dense)}
         aria-label={item.label}
@@ -296,3 +304,4 @@ function SubNavChildItem({ item, dense }: { item: NavItem; dense: boolean }) {
 
 export { SubNav };
 export type { SubNavProps, SubNavGroup };
+export type { NavItem, NavItemLinkProps, NavItemWithChildren } from "./types";
