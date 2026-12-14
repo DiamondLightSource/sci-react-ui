@@ -10,6 +10,7 @@
 - `DiamondDSIntegrations.skipWhileSkeleton(callback)` wraps an MRT row/cell/checkbox props callback so it is skipped while skeleton rows show.
 - _SidebarNav_ `topSpacing` and `bottomSpacing` props set the space above the navigation and below the pinned footer. Without them, the default Toolbar-height spacer stays.
 - Exported Lucide-based icons (`HomeIcon`, `SettingsIcon` and others), `LucideIcon` and the `iconSizes` scale. Icons remain tree-shakeable.
+- React 19 support: the `react` peer range is now `^18.3.1 || ^19.0.0`.
 
 ### Changed
 

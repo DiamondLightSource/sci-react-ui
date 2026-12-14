@@ -16,6 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         node-version: ["22.20.0"]
+        # Development uses React 19; the peer range still includes React 18.
+        react-version: ["18", "19"]
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,6 +32,14 @@ jobs:
 
     - name: Install dependencies
       run: pnpm install --frozen-lockfile
+
+    # Development and the lockfile use React 19. Other majors in the matrix
+    # replace the React packages with the newest release of that major.
+    - name: Switch to React ${{ matrix.react-version }}
+      if: matrix.react-version != '19'
+      run: |
+        v="^${{ matrix.react-version }}"
+        pnpm add -D react@$v react-dom@$v @types/react@$v @types/react-dom@$v
 
     - name: Audit packages, run Typescript tests and lint client code
       run: |
