@@ -1,11 +1,5 @@
-import {
-  Abc,
-  ArrowForward,
-  GraphicEq,
-  Insights,
-  Settings,
-} from "@mui/icons-material";
-import SearchIcon from "@mui/icons-material/Search";
+import { ChartLine, Folder, ScanQrCode, SlidersHorizontal } from "lucide-react";
+import { LucideIcon, SearchIcon, SettingsIcon } from "../datadisplay/Icons";
 import {
   Box,
   IconButton,
@@ -204,7 +198,7 @@ export const WithSlots: Story = {
         afterNavSlot={
           <SlotOutline label="afterNavSlot">
             {slotListItem(
-              <Insights fontSize="small" />,
+              <LucideIcon icon={Folder} fontSize="small" />,
               "Documentation",
               "https://www.example.com/docs",
             )}
@@ -213,7 +207,7 @@ export const WithSlots: Story = {
         footerSlot={
           <SlotOutline label="footerSlot">
             {slotListItem(
-              <Settings fontSize="small" />,
+              <SettingsIcon fontSize="small" />,
               "Settings",
               "#settings",
             )}
@@ -238,12 +232,12 @@ const groupedGroups = [
     items: [
       {
         label: "Setup",
-        icon: <Abc />,
+        icon: <LucideIcon icon={SlidersHorizontal} />,
         linkProps: { to: "/1", component: NavLink },
       },
       {
         label: "Acquisition",
-        icon: <ArrowForward />,
+        icon: <LucideIcon icon={ScanQrCode} />,
         linkProps: { to: "/2", component: NavLink },
       },
     ],
@@ -253,7 +247,7 @@ const groupedGroups = [
     items: [
       {
         label: "Analysis",
-        icon: <GraphicEq />,
+        icon: <LucideIcon icon={ChartLine} />,
         linkProps: { to: "/3", component: NavLink },
       },
     ],
@@ -279,13 +273,13 @@ const expandableGroups = [
     items: [
       {
         label: "Analysis",
-        icon: <GraphicEq />,
+        icon: <LucideIcon icon={ChartLine} />,
         defaultExpanded: true,
         children: [{ label: "Run A" }, { label: "Run B" }],
       },
       {
         label: "Acquisition",
-        icon: <ArrowForward />,
+        icon: <LucideIcon icon={ScanQrCode} />,
         linkProps: { to: "/2", component: NavLink },
         children: [{ label: "Session 1" }],
       },
