@@ -18,13 +18,14 @@ import { SubNav } from "./SubNav";
 import { Meta, StoryObj } from "@storybook/react-webpack5";
 import React from "react";
 import { NavLink, MemoryRouter } from "react-router-dom";
+import * as SidebarNavStories from "./SidebarNav.stories";
 
 const meta: Meta<typeof SubNav> = {
   title: "Components/Navigation/SubNav",
   component: SubNav,
   decorators: [
-    (Story) => (
-      <MemoryRouter>
+    (Story, context) => (
+      <MemoryRouter initialEntries={[context.parameters.initialPath ?? "/"]}>
         <Story />
       </MemoryRouter>
     ),
@@ -33,7 +34,7 @@ const meta: Meta<typeof SubNav> = {
   parameters: {
     docs: {
       description: {
-        component: `The content of a contextual secondary navigation panel: a header (\`title\`/back) plus a grouped, optionally-expandable list. Presentation-agnostic — it renders no Drawer or panel of its own. Use SidebarNav's \`subNav\` prop to get the responsive mobile drill-down / desktop side-by-side behaviour around it.
+        component: `The content of a contextual secondary navigation panel: a header (\`title\`/back) plus a grouped, optionally-expandable list. Presentation-agnostic — it renders no Drawer or panel of its own. To use it as a panel beside the sidebar, give a SidebarNav item a \`subNav\` (see \`InSidebarNav\` below): SidebarNav then handles showing the panel, its collapse button and the mobile drill-down.
 
 **Accessibility**: SidebarNav wraps this in a labelled \`<nav>\` landmark. When using it standalone, wrap it in a \`<nav>\` with an \`aria-label\` yourself, unless it already sits inside a navigation landmark.
 
@@ -333,7 +334,22 @@ export const WithTitleButton: Story = {
     docs: {
       description: {
         story:
-          "`titleEndSlot` sits at the end of the header row, typically holding the button that collapses the panel. See SidebarNav's `DesktopCollapsible` story for the whole open/close loop, including where focus goes.",
+          "`titleEndSlot` sits at the end of the header row, typically holding the button that collapses the panel. Inside SidebarNav you don't need this: pass `subNavCollapsed`/`setSubNavCollapsed` and it adds its own collapse button, paired with a `SubNavExpandButton` in your content (see `InSidebarNav`).",
+      },
+    },
+  },
+};
+
+export const InSidebarNav: Story = {
+  render: SidebarNavStories.WithSubNav.render as unknown as Story["render"],
+  parameters: {
+    ...SidebarNavStories.WithSubNav.parameters,
+    fullBleed: true,
+    docs: {
+      story: { height: "600px" },
+      description: {
+        story:
+          "The same story as [SidebarNav › With Sub Nav](?path=/story/components-navigation-sidebarnav--with-sub-nav), shown here for reference. Each SidebarNav item's `subNav` takes the same props as SubNav, except `onBack` and `titleEndSlot`, which SidebarNav supplies.",
       },
     },
   },
