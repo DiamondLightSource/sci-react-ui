@@ -14,14 +14,14 @@ import {
   Typography,
 } from "@mui/material";
 import { PanelLeftClose } from "lucide-react";
-import { SubNavContent } from "./SubNav";
+import { SubNav } from "./SubNav";
 import { Meta, StoryObj } from "@storybook/react-webpack5";
 import React from "react";
 import { NavLink, MemoryRouter } from "react-router-dom";
 
-const meta: Meta<typeof SubNavContent> = {
+const meta: Meta<typeof SubNav> = {
   title: "Components/Navigation/SubNav",
-  component: SubNavContent,
+  component: SubNav,
   decorators: [
     (Story) => (
       <MemoryRouter>
@@ -156,7 +156,7 @@ export const WithSlots: Story = {
   render: () => {
     const [value, setValue] = React.useState("");
     return (
-      <SubNavContent
+      <SubNav
         title="Experiments"
         groups={basicGroups}
         titleEndSlot={
@@ -220,7 +220,7 @@ export const WithSlots: Story = {
     docs: {
       description: {
         story:
-          "The dashed boxes are only there to highlight what each slot renders - they aren't part of the component. `titleEndSlot` renders at the end of the header row. `beforeNavSlot` (here, a search field) and `afterNavSlot` render inside the scrollable area, right before and after the item list; `SubNavContent` has no search logic of its own, so filtering `groups` in response to the value is entirely up to the consumer. `footerSlot` is pinned to the bottom of the panel, outside the scroll area.",
+          "The dashed boxes are only there to highlight what each slot renders - they aren't part of the component. `titleEndSlot` renders at the end of the header row. `beforeNavSlot` (here, a search field) and `afterNavSlot` render inside the scrollable area, right before and after the item list; `SubNav` has no search logic of its own, so filtering `groups` in response to the value is entirely up to the consumer. `footerSlot` is pinned to the bottom of the panel, outside the scroll area.",
       },
     },
   },

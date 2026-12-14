@@ -13,7 +13,7 @@ import {
 import { useTheme, Theme } from "@mui/material/styles";
 import { Fragment, useEffect, useRef, type ReactNode } from "react";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { SubNavContent, type SubNavContentProps } from "./SubNav";
+import { SubNav, type SubNavProps } from "./SubNav";
 import { NAV_WIDTH, type NavItem } from "./types";
 
 type Navigation = NavItemGroup[];
@@ -62,7 +62,7 @@ type SidebarNavProps = {
   footerSlot?: ReactNode;
 
   /** Omit to render the primary nav only, with no secondary panel at all. */
-  subNav?: Omit<SubNavContentProps, "onBack">;
+  subNav?: Omit<SubNavProps, "onBack">;
 
   /**
    * Desktop: whether the secondary panel is shown side-by-side.
@@ -146,7 +146,7 @@ function SidebarNav(props: SidebarNavProps) {
             bottomSpacing={props.bottomSpacing}
             label={subNavLabel}
           >
-            <SubNavContent {...props.subNav} />
+            <SubNav {...props.subNav} />
           </SubNavPanel>
         ) : (
           <Drawer
@@ -178,7 +178,7 @@ function SidebarNav(props: SidebarNavProps) {
                 minHeight: 0,
               }}
             >
-              <SubNavContent
+              <SubNav
                 {...props.subNav}
                 onBack={() => props.setSubNavOpen?.(false)}
               />

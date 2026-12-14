@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { SidebarNav, type Navigation } from "./SidebarNav";
-import type { SubNavContentProps } from "./SubNav";
+import type { SubNavProps } from "./SubNav";
 import { createMemoryRouter, NavLink, RouterProvider } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import useMediaQuery from "@mui/material/useMediaQuery";
@@ -329,7 +329,7 @@ describe("SidebarNav", () => {
       },
     ];
 
-    const subNav: Omit<SubNavContentProps, "onBack"> = {
+    const subNav: Omit<SubNavProps, "onBack"> = {
       title: "Secondary",
       groups: [
         {

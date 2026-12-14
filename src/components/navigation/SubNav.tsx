@@ -22,7 +22,7 @@ type SubNavGroup = {
   items: NavItemWithChildren[];
 };
 
-type SubNavContentProps = {
+type SubNavProps = {
   title?: string;
 
   groups: SubNavGroup[];
@@ -55,7 +55,7 @@ type SubNavContentProps = {
  * optionally-expandable list. Presentation (Drawer vs. side-by-side panel,
  * responsive switching) is SidebarNav's job, not this component's.
  */
-function SubNavContent(props: SubNavContentProps) {
+function SubNav(props: SubNavProps) {
   const dense = props.dense ?? true;
 
   return (
@@ -99,7 +99,7 @@ function SubNavContent(props: SubNavContentProps) {
   );
 }
 
-function SubNavHeader(props: SubNavContentProps) {
+function SubNavHeader(props: SubNavProps) {
   if (!props.onBack && !props.title && !props.titleEndSlot) {
     return null;
   }
@@ -294,5 +294,5 @@ function SubNavChildItem({ item, dense }: { item: NavItem; dense: boolean }) {
   );
 }
 
-export { SubNavContent };
-export type { SubNavContentProps, SubNavGroup };
+export { SubNav };
+export type { SubNavProps, SubNavGroup };

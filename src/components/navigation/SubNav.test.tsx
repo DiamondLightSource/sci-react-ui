@@ -1,12 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import { TextField } from "@mui/material";
-import { SubNavContent, SubNavGroup } from "./SubNav";
+import { SubNav, SubNavGroup } from "./SubNav";
 import { createMemoryRouter, NavLink, RouterProvider } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { addProviders } from "../../__test-utils__/helpers";
 
-describe("SubNavContent", () => {
+describe("SubNav", () => {
   const groups: SubNavGroup[] = [
     {
       subheader: "Group one",
@@ -37,8 +37,8 @@ describe("SubNavContent", () => {
     },
   ];
 
-  function renderSubNavContent(
-    props: Partial<ComponentProps<typeof SubNavContent>> = {},
+  function renderSubNav(
+    props: Partial<ComponentProps<typeof SubNav>> = {},
     { onOuterClick }: { onOuterClick?: () => void } = {},
   ) {
     const router = createMemoryRouter([
@@ -50,7 +50,7 @@ describe("SubNavContent", () => {
           // these tests observe stopPropagation without depending on any
           // particular consumer's implementation.
           <div onClick={onOuterClick}>
-            <SubNavContent groups={groups} {...props} />
+            <SubNav groups={groups} {...props} />
           </div>
         ),
       },
@@ -59,7 +59,7 @@ describe("SubNavContent", () => {
   }
 
   it("renders grouped items with subheaders and a divider between groups", () => {
-    renderSubNavContent();
+    renderSubNav();
 
     expect(screen.getByText("Group one")).toBeVisible();
     expect(screen.getByText("Group two")).toBeVisible();
@@ -69,26 +69,26 @@ describe("SubNavContent", () => {
   });
 
   it("renders a title when provided", () => {
-    renderSubNavContent({ title: "Secondary" });
+    renderSubNav({ title: "Secondary" });
     expect(screen.getByRole("heading", { name: "Secondary" })).toBeVisible();
   });
 
   it("applies compact row styling by default, since dense defaults to true", () => {
-    renderSubNavContent();
+    renderSubNav();
     expect(screen.getByRole("link", { name: "Setup" })).toHaveClass(
       "MuiListItemButton-dense",
     );
   });
 
   it("renders taller rows when dense is turned off", () => {
-    renderSubNavContent({ dense: false });
+    renderSubNav({ dense: false });
     expect(screen.getByRole("link", { name: "Setup" })).not.toHaveClass(
       "MuiListItemButton-dense",
     );
   });
 
   it("does not render a header when no header props are provided", () => {
-    renderSubNavContent();
+    renderSubNav();
     expect(
       screen.queryByRole("button", { name: "Back" }),
     ).not.toBeInTheDocument();
@@ -99,7 +99,7 @@ describe("SubNavContent", () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
 
-    renderSubNavContent({
+    renderSubNav({
       beforeNavSlot: (
         <TextField
           size="small"
@@ -119,7 +119,7 @@ describe("SubNavContent", () => {
   });
 
   it("renders beforeNavSlot before the item list", () => {
-    renderSubNavContent({
+    renderSubNav({
       beforeNavSlot: <div data-testid="before-content">Quick actions</div>,
     });
 
@@ -127,7 +127,7 @@ describe("SubNavContent", () => {
   });
 
   it("renders afterNavSlot after the item list", () => {
-    renderSubNavContent({
+    renderSubNav({
       afterNavSlot: <div data-testid="after-content">Extra links</div>,
     });
 
@@ -135,7 +135,7 @@ describe("SubNavContent", () => {
   });
 
   it("renders footerSlot", () => {
-    renderSubNavContent({
+    renderSubNav({
       footerSlot: <div data-testid="footer">User menu</div>,
     });
 
@@ -146,7 +146,7 @@ describe("SubNavContent", () => {
     const user = userEvent.setup();
     const onBack = vi.fn();
 
-    renderSubNavContent({ onBack });
+    renderSubNav({ onBack });
 
     const back = screen.getByRole("button", { name: "Back" });
     expect(back).toBeVisible();
@@ -156,7 +156,7 @@ describe("SubNavContent", () => {
   });
 
   it("renders titleEndSlot in the header, even with no title", () => {
-    renderSubNavContent({
+    renderSubNav({
       titleEndSlot: <button type="button">Collapse</button>,
     });
 
@@ -164,7 +164,7 @@ describe("SubNavContent", () => {
   });
 
   it("does not render a back button when onBack is not provided", () => {
-    renderSubNavContent({ title: "Secondary" });
+    renderSubNav({ title: "Secondary" });
 
     expect(
       screen.queryByRole("button", { name: "Back" }),
@@ -173,7 +173,7 @@ describe("SubNavContent", () => {
 
   it("reveals an item's children and toggles aria-expanded when expanded", async () => {
     const user = userEvent.setup();
-    renderSubNavContent();
+    renderSubNav();
 
     expect(screen.queryByText("Analysis A")).not.toBeInTheDocument();
 
@@ -192,7 +192,7 @@ describe("SubNavContent", () => {
 
   it("toggles a toggle-only item when clicking the row itself, not just the chevron", async () => {
     const user = userEvent.setup();
-    renderSubNavContent();
+    renderSubNav();
 
     expect(screen.queryByText("Analysis A")).not.toBeInTheDocument();
 
@@ -205,7 +205,7 @@ describe("SubNavContent", () => {
 
   it("navigates and toggles together on label click when a row has both a link and children", async () => {
     const user = userEvent.setup();
-    renderSubNavContent();
+    renderSubNav();
 
     const link = screen.getByRole("link", { name: "Expandable link" });
     expect(link).toHaveAttribute("href", "https://www.example.com");
@@ -218,7 +218,7 @@ describe("SubNavContent", () => {
 
   it("also toggles via the chevron alone when a row has both a link and children", async () => {
     const user = userEvent.setup();
-    renderSubNavContent();
+    renderSubNav();
 
     expect(screen.queryByText("Child")).not.toBeInTheDocument();
 
@@ -229,7 +229,7 @@ describe("SubNavContent", () => {
   });
 
   it("expands a selected item on first render even when defaultExpanded is false", () => {
-    renderSubNavContent({
+    renderSubNav({
       groups: [
         {
           items: [
@@ -248,7 +248,7 @@ describe("SubNavContent", () => {
   });
 
   it("auto-expands an item that is selected or has a selected child", () => {
-    renderSubNavContent({
+    renderSubNav({
       groups: [
         {
           items: [
@@ -271,7 +271,7 @@ describe("SubNavContent", () => {
     it("lets a plain link row's click bubble up to an ancestor", async () => {
       const user = userEvent.setup();
       const onOuterClick = vi.fn();
-      renderSubNavContent({}, { onOuterClick });
+      renderSubNav({}, { onOuterClick });
 
       await user.click(screen.getByRole("link", { name: "Setup" }));
 
@@ -281,7 +281,7 @@ describe("SubNavContent", () => {
     it("stops a toggle-only row's click from bubbling up to an ancestor", async () => {
       const user = userEvent.setup();
       const onOuterClick = vi.fn();
-      renderSubNavContent({}, { onOuterClick });
+      renderSubNav({}, { onOuterClick });
 
       await user.click(screen.getByText("Analysis"));
 
@@ -292,7 +292,7 @@ describe("SubNavContent", () => {
     it("stops a chevron-only expand click from bubbling up to an ancestor", async () => {
       const user = userEvent.setup();
       const onOuterClick = vi.fn();
-      renderSubNavContent({}, { onOuterClick });
+      renderSubNav({}, { onOuterClick });
 
       await user.click(screen.getByRole("button", { name: "Expand Analysis" }));
 
@@ -302,7 +302,7 @@ describe("SubNavContent", () => {
     it("still bubbles up a click on a row that is both a link and expandable", async () => {
       const user = userEvent.setup();
       const onOuterClick = vi.fn();
-      renderSubNavContent({}, { onOuterClick });
+      renderSubNav({}, { onOuterClick });
 
       await user.click(screen.getByRole("link", { name: "Expandable link" }));
 
