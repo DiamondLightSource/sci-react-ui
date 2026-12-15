@@ -206,7 +206,7 @@ Use this page to install SciReactUI, configure the Diamond Design System theme, 
     return (
         <html lang="en" suppressHydrationWarning>
         <body>
-            <InitColorSchemeScript attribute="data" />
+            <InitColorSchemeScript attribute='[data-mode="%s"]' />
             {props.children}
         </body>
         </html>
@@ -223,10 +223,13 @@ Use this page to install SciReactUI, configure the Diamond Design System theme, 
     <body>
         <script>
         (function () {
-            var mode = localStorage.getItem("mui-mode");
-            if (mode) {
-            document.documentElement.setAttribute("data-mode", mode);
+            var mode = localStorage.getItem("mui-mode") || "system";
+            if (mode === "system") {
+              mode = window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
             }
+            document.documentElement.setAttribute("data-mode", mode);
         })();
         </script>
         <div id="root"></div>
@@ -234,7 +237,7 @@ Use this page to install SciReactUI, configure the Diamond Design System theme, 
     </body>
     ```
 
-    This ensures the correct DiamondDS token set is applied before the first paint, avoiding a flash of the default colour scheme when a saved preference exists.
+    This ensures the correct DiamondDS token set is applied before the first paint, avoiding a flash of the default colour scheme. It covers a saved light or dark preference, and the system setting, which is the default mode.
 
     DiamondDS uses:
     ```
