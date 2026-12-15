@@ -132,6 +132,27 @@ Each component should include:
 
 ---
 
+## Writing the Docs
+
+How to write and maintain the pages in [`docs/`](docs/index.md). They ship inside the npm package, so people and coding assistants in apps that use SciReactUI read them for the version they have installed. Use this section when you add or change a docs page.
+
+- **One topic per file.** Name the file after its topic, like `foundation/icons.md` or `helpers/auth.md`, so a reader can choose the right one from the name alone. Put it in the folder for its kind: `foundation/`, `components/`, `accessibility/`, `helpers/` or `theme/`.
+- **Say when to read it.** List every page in [`docs/index.md`](docs/index.md), with one line on when to read it. A reader starts there and opens only the pages the task needs.
+- **Keep the index an index.** [`docs/index.md`](docs/index.md) is only the list of pages, because every reader loads it. [`docs/overview.md`](docs/overview.md) is a short introduction: the principles, where to go for each kind of task, and the checklist before you ship. It points to other pages instead of repeating them. Split another page when it covers two topics, not when it gets long.
+- **Write rules, not history.** Say what to do and why, in short bullets. Leave out how a rule came about and what was tried first. Changes over time go in `changelog.md`. Saying where things are heading is fine, as long as it says what to do now. For example, [Icons](docs/foundation/icons.md) says Material Icons may remain in existing screens during the transition, and new work should use Lucide.
+- **Point to the code, don't copy it.** Name the component, prop or token, such as `SidebarNav`, `topSpacing` or `--ds-on-surface`, instead of pasting its source. Keep code to short usage examples. Import only from `@diamondlightsource/sci-react-ui` and its peer dependencies, such as MUI, `lucide-react` and React, because an app may not have anything else.
+- **Don't repeat yourself.** Each rule lives in one page, and other pages link to it. The one exception is the checklist in the overview, where each item restates a rule in a line and links to it. If the two disagree, the topic page is right, so fix the checklist. Several pages also exist as Storybook pages, in `src/storybook/` and, for the button, text field and table guidance, in `src/components/MUI/`. When you change one, change the other in the same pull request, so the two never disagree.
+- **Mark what doesn't exist yet.** Write a planned component as "(once available)", the way [Layout patterns](docs/layout-patterns.md) treats `SubNav` and `ContextPanel`, and say what to use until then. Never document it as if it ships: a reader, or an assistant, will try to import it.
+- **Check props tables against the source.** Take each prop's type and default from the component's props type, not from memory or the stories.
+- **Keep them current.** When a component's props, stories or peer dependencies change, update its page in the same pull request. The "From the stories" notes follow the story descriptions in Storybook.
+- **Keep working notes apart.** Drafts, ideas and session notes don't go in `docs/`. Everything in it ships in the package and is read as guidance.
+- **Match the existing pages.** Use British spelling, plain words and short sentences.
+- **Link between pages with relative paths,** such as `[Icons](foundation/icons.md)`.
+- **Keep headings stable.** Other pages link to headings by anchor, such as `components/navigation.md#sidebarnav`. When you rename a heading, search `docs/` for its old anchor and update the links.
+- **Format with Prettier.** Lint skips Markdown, so run `pnpm dlx prettier@3 --write docs` yourself. For a snippet that isn't complete code, put `<!-- prettier-ignore -->` above it so Prettier leaves it as written.
+
+---
+
 ## API & Breaking Changes
 
 - Prefer additive changes.
