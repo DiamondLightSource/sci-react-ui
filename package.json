@@ -5,7 +5,8 @@
     "access": "public"
   },
   "files": [
-    "dist/"
+    "dist/",
+    "docs/"
   ],
   "description": "A theme and component library to make websites at scientific institutions simple to create.",
   "author": "Diamond Light Source",
