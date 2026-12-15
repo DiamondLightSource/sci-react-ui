@@ -34,7 +34,7 @@ The simplest pattern: a global header (A), primary navigation (B) and the worksp
 └────────────────┴──────────────────────────────────────────────────────────────┘
 ```
 
-A starting app in code: an `AppBar` (A) over a `SidebarNav` (B) and the workspace (E). The `AppBar` needs a higher `zIndex` because MUI draws the permanent drawer above everything else. For the full version, see the "With app bar" story under Components, Navigation, SidebarNav in [Storybook](https://diamondlightsource.github.io/sci-react-ui/).
+A starting app in code: an `AppBar` (A) over a `SidebarNav` (B) and the workspace (E). The `AppBar` needs a higher `zIndex` because MUI draws the permanent drawer above everything else. For the full version, see the [SidebarNav "With app bar" story](https://diamondlightsource.github.io/sci-react-ui/?path=/story/components-navigation-sidebarnav--with-app-bar) in Storybook.
 
 ```tsx
 import { useState } from "react";
