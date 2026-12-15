@@ -147,8 +147,9 @@ How to write and maintain the pages in [`docs/`](docs/index.md). They ship insid
 - **Keep them current.** When a component's props, stories or peer dependencies change, update its page in the same pull request. The "From the stories" notes follow the story descriptions in Storybook.
 - **Keep working notes apart.** Drafts, ideas and session notes don't go in `docs/`. Everything in it ships in the package and is read as guidance.
 - **Match the existing pages.** Use British spelling, plain words and short sentences.
-- **Link between pages with relative paths,** such as `[Icons](foundation/icons.md)`.
+- **Link between pages with relative paths,** such as `[Icons](foundation/icons.md)`. When Storybook renders a page from `docs/`, these links open the matching Storybook page, or the page on GitHub if there is none. To point them at a new Storybook page, add the page to `PAGE_TITLES` in `.storybook/DocsMarkdown.tsx`.
 - **Keep headings stable.** Other pages link to headings by anchor, such as `components/navigation.md#sidebarnav`. When you rename a heading, search `docs/` for its old anchor and update the links.
+- **Draw diagrams in `text` code blocks.** When Storybook renders a page from `docs/`, it only gives monospace alignment to blocks fenced as `text`, so an ASCII diagram in any other block breaks there.
 - **Format with Prettier.** Lint skips Markdown, so run `pnpm dlx prettier@3 --write docs` yourself. For a snippet that isn't complete code, put `<!-- prettier-ignore -->` above it so Prettier leaves it as written.
 
 ---
