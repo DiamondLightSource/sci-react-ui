@@ -42,7 +42,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json && rollup --config rollup.config.mjs",
-    "docs:build": "typedoc src",
+    "docs:build": "typedoc src --out typedoc",
     "test": "vitest",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
