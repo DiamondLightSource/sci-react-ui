@@ -1,3 +1,5 @@
+"use client";
+
 import { Paper, useTheme } from "@mui/material";
 import { DataObject } from "./DataObject";
 import { createDiamondTheme } from "@diamondlightsource/sci-react-ui";
