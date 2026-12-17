@@ -2,13 +2,7 @@ import { MenuIcon, SettingsIcon } from "../datadisplay/Icons";
 import { SidebarNav, SubNavExpandButton, type Navigation } from "./SidebarNav";
 import { Meta, StoryObj } from "@storybook/react-webpack5";
 import React from "react";
-import {
-  Box,
-  Divider,
-  IconButton,
-  Toolbar,
-  Typography,
-} from "../MUI/MuiWrapped";
+import { Box, Divider, IconButton, Typography } from "../MUI/MuiWrapped";
 import {
   List,
   ListItem,
@@ -54,7 +48,8 @@ const meta: Meta<typeof SidebarNav> = {
       description: {
         component: `A collapsing/expanding sidebar for your app's primary navigation, with an optional contextual secondary panel alongside it.
 
-- **\`topSpacing\`/\`bottomSpacing\`**: the space above and below the drawers/panels. \`topSpacing\` defaults to the MUI Toolbar height, to leave room for a fixed app bar; set \`topSpacing={0}\` if there's no app bar, or content is pushed down by an empty gap.
+- **\`topSpacing\`/\`bottomSpacing\`**: the space above and below the drawers/panels. \`topSpacing\` defaults to 48px, the height of \`Navbar\`, to leave room for a fixed app bar; set \`topSpacing={0}\` if there's no app bar, or content is pushed down by an empty gap.
+- **Layout**: SidebarNav expects your layout to fill the viewport. Its drawer and panel are as tall as the screen, not as the element around them.
 - **\`navigation\`** describes the navigation tree, up to three levels deep: sidebar items, then each item's \`subNav\` panel, then one level of \`children\` under the panel's items.
 - **Without any \`subNav\`**: renders the primary drawer alone. For normal screen sizes, the implementation uses MUI's permanent drawer toggling between two widths, showing either icon and text or just icon. For smaller screens, we use the temporary variant instead.
 - **With \`subNav\`**: SidebarNav shows the panel of the active sidebar item. On desktop the panel sits beside the sidebar. Pass \`subNavCollapsed\`/\`setSubNavCollapsed\` to give it a collapse button, and render a \`SubNavExpandButton\` in your content (for example beside the page title) while it's collapsed; without them the panel stays open. On mobile only one drawer is visible at a time: choosing an item with a \`subNav\` drills into its panel, and the back arrow or the device back action returns to the sidebar. Opening the menu while on a page inside a panel goes straight to that panel.
@@ -63,7 +58,7 @@ const meta: Meta<typeof SidebarNav> = {
 
 **Using an AppBar**
 - Render your \`AppBar\` as a sibling of SidebarNav, with \`position="fixed"\` and a \`zIndex\` above \`theme.zIndex.drawer\` — MUI wants to draw a Drawer above everything else otherwise.
-- Leave \`topSpacing\` unset so SidebarNav's drawers/panels line up below a Toolbar-height app bar, or set it to your app bar's height if it differs.
+- Leave \`topSpacing\` unset so SidebarNav's drawers/panels line up below a \`Navbar\`, or set it to your app bar's height if it differs.
 - Wire the AppBar's own menu button to toggle \`open\`, as shown in \`WithAppBar\`.
 
 **Using SubNav**
@@ -72,7 +67,10 @@ const meta: Meta<typeof SidebarNav> = {
 - The active sidebar item is the one that is \`selected\`, or that holds a \`selected\` item, so a deep link opens the right panel. A click switches panels straight away. With React Router, set \`selected\` from the current location, as these stories do. Only one sidebar item is highlighted: while a panel is shown, its item is, and the current page keeps \`aria-current\` for screen readers.
 - Use the panel's own \`beforeNavSlot\`/\`afterNavSlot\`/\`footerSlot\` for content like search or quick actions, rather than reaching into its internals.`,
       },
+      // In an iframe, not inline: the drawer and panel are as tall as the
+      // viewport, and inline that is the whole browser window, not 600px.
       story: {
+        inline: false,
         height: "600px",
       },
     },
@@ -455,7 +453,6 @@ const DemoAppBar = ({
       </Box>
     }
     sx={(theme: Theme) => ({
-      ...theme.mixins.toolbar,
       position: "fixed",
       top: 0,
       left: 0,
@@ -477,7 +474,8 @@ export const WithAppBar: Story = {
           setOpen={setOpen}
         />
         <Box component="main" sx={{ flexGrow: 1, minWidth: 0 }}>
-          <Toolbar /> {/* spacer equal to the AppBar's height */}
+          <Box sx={{ height: 48 }} />{" "}
+          {/* spacer equal to the Navbar's height */}
           <Box sx={{ p: 3 }}>
             <Typography variant="h5">Main content here</Typography>
           </Box>
@@ -489,7 +487,7 @@ export const WithAppBar: Story = {
     docs: {
       description: {
         story:
-          "MUI wants to draw a Drawer above everything, so in this example the Navbar's zIndex is increased. Clicking the menu icon toggles the sidebar open and closed. By default the drawer leaves a Toolbar-height space at the top for the app bar; set `topSpacing` to change it, or `topSpacing={0}` when there's no app bar.",
+          "MUI wants to draw a Drawer above everything, so in this example the Navbar's zIndex is increased. Clicking the menu icon toggles the sidebar open and closed. By default the drawer leaves a 48px space at the top for the Navbar; set `topSpacing` to change it, or `topSpacing={0}` when there's no app bar.",
       },
     },
   },
@@ -676,7 +674,8 @@ export const WithAppBarAndSubNav: Story = {
           setSubNavCollapsed={setSubNavCollapsed}
         />
         <Box component="main" sx={{ flexGrow: 1, minWidth: 0 }}>
-          <Toolbar /> {/* spacer equal to the AppBar's height */}
+          <Box sx={{ height: 48 }} />{" "}
+          {/* spacer equal to the Navbar's height */}
           <CurrentPage
             titleStart={
               subNavCollapsed && (

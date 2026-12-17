@@ -146,15 +146,12 @@ describe("SidebarNav", () => {
         expect(divider).toBeInTheDocument();
       });
 
-      it("keeps the default MUI Toolbar spacer when no spacing is supplied", () => {
+      it("leaves a Navbar-height space above the items when no spacing is supplied", () => {
         renderSidenav(true);
 
-        const topSpacer = document.querySelector(
-          ".MuiDrawer-paper > .MuiToolbar-root",
-        );
-        expect(topSpacer).toBeInTheDocument();
-        expect(topSpacer).toHaveClass("MuiToolbar-regular");
-        expect(topSpacer).not.toHaveAttribute("style");
+        const topSpacer =
+          document.querySelector(".MuiDrawer-paper")?.firstElementChild;
+        expect(getComputedStyle(topSpacer!).height).toBe("48px");
       });
 
       it("applies custom spacing while keeping the footer above the bottom spacer", () => {
@@ -177,7 +174,6 @@ describe("SidebarNav", () => {
 
         const paper = document.querySelector(".MuiDrawer-paper");
         const topSpacer = paper?.firstElementChild;
-        expect(topSpacer).not.toHaveClass("MuiToolbar-root");
         const bottomSpacer = paper?.lastElementChild;
         const footer = screen.getByTestId("footer");
 
@@ -318,7 +314,6 @@ describe("SidebarNav", () => {
 
         const paper = document.querySelector(".MuiDrawer-paper");
         const topSpacer = paper?.firstElementChild;
-        expect(topSpacer).not.toHaveClass("MuiToolbar-root");
         const bottomSpacer = paper?.lastElementChild;
 
         expect(getComputedStyle(topSpacer!).height).toBe("48px");
@@ -795,8 +790,25 @@ describe("SidebarNav", () => {
         const panel = screen.getByRole("navigation", {
           name: "Setup navigation",
         });
-        expect(getComputedStyle(panel.firstElementChild!).height).toBe("40px");
-        expect(getComputedStyle(panel.lastElementChild!).height).toBe("20px");
+        const column = panel.firstElementChild!;
+        const sticky = column.lastElementChild!;
+        expect(getComputedStyle(column.firstElementChild!).height).toBe("40px");
+        expect(getComputedStyle(sticky.lastElementChild!).height).toBe("20px");
+        expect(getComputedStyle(sticky).position).toBe("sticky");
+        expect(getComputedStyle(sticky).top).toBe("40px");
+        expect(getComputedStyle(sticky).height).toBe("calc(100dvh - 40px)");
+      });
+
+      it("sticks the panel below a Navbar-height space when topSpacing is unset", () => {
+        renderHarness({ selected: "general" });
+
+        const panel = screen.getByRole("navigation", {
+          name: "Setup navigation",
+        });
+        const column = panel.firstElementChild!;
+        const sticky = column.lastElementChild!;
+        expect(getComputedStyle(column.firstElementChild!).height).toBe("48px");
+        expect(getComputedStyle(sticky).top).toBe("48px");
       });
 
       it("has no collapse button without setSubNavCollapsed", () => {

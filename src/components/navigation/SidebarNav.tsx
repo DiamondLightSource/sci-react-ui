@@ -8,7 +8,6 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Toolbar,
   Tooltip,
 } from "@mui/material";
 import { useTheme, Theme } from "@mui/material/styles";
@@ -29,6 +28,9 @@ import {
 } from "lucide-react";
 import { SubNav, type SubNavProps } from "./SubNav";
 import { NAV_WIDTH, type NavItem, type NavItemLinkProps } from "./types";
+
+/** The height of `Navbar`, which sits above SidebarNav in most apps. */
+const DEFAULT_TOP_SPACING = 48;
 
 type Navigation = NavItemGroup[];
 
@@ -79,8 +81,8 @@ type SidebarNavProps = {
   setOpen: (open: boolean) => void;
 
   /**
-   * Height above navigation, in pixels or any CSS length. Defaults to the MUI
-   * Toolbar height, which changes with screen size; a custom value does not.
+   * Height above navigation, in pixels or any CSS length. Defaults to 48px,
+   * the height of `Navbar`.
    */
   topSpacing?: number | string;
   /** Height below drawer content and pinned footer, in pixels or any CSS length. */
@@ -424,6 +426,12 @@ function SidebarNav(props: SidebarNavProps) {
  * MUI's Drawer paper is position:fixed, so two side-by-side Drawers would
  * render on top of each other. Transitions width between 0 and full, reusing
  * the primary drawer's width-transition mechanism.
+ *
+ * The panel stretches to the full height of the layout row, so its background
+ * and border run the length of the page, while its content sticks below the
+ * top spacing and is one viewport tall. That keeps it full height on a short
+ * page and in view on a long one, without the app's layout having to give
+ * every ancestor a height.
  */
 function SubNavPanel(props: {
   open: boolean;
@@ -434,6 +442,7 @@ function SubNavPanel(props: {
 }) {
   const theme = useTheme();
   const width = props.open ? NAV_WIDTH + 1 : 0; // +1 pixel for the border
+  const topSpacing = toCssLength(props.topSpacing ?? DEFAULT_TOP_SPACING);
 
   return (
     <Box
@@ -442,25 +451,42 @@ function SubNavPanel(props: {
       sx={{
         width,
         display: "flex",
-        flexDirection: "column",
         flexShrink: 0,
-        overflowX: "hidden",
+        // Clipped, not hidden: "hidden" makes this a scroll container, and
+        // the sticky content inside would stick to it instead of the window.
+        overflowX: "clip",
         visibility: props.open ? "visible" : "hidden",
         transition: drawerTransition(theme, props.open),
         bgcolor: theme.palette.surface.elevated(1),
-        borderRight: props.open ? "1px solid" : "none",
-        borderColor: "divider",
       }}
     >
-      <TopSpacer height={props.topSpacing} />
-      {/* flex:1 (not a percentage height) so this fills the panel without
-          depending on an ancestor having a "definite" height to resolve
-          against - percentage heights chained through a flex row were the
-          likely cause of the stray scrollbar this replaced. */}
-      <Box sx={{ width: NAV_WIDTH, flex: 1, minHeight: 0 }}>
-        {props.children}
+      {/* Keeps its width while the panel narrows, so its text does not re-wrap */}
+      <Box
+        sx={{
+          width: NAV_WIDTH + 1,
+          flexShrink: 0,
+          display: "flex",
+          flexDirection: "column",
+          borderRight: "1px solid",
+          borderColor: "divider",
+        }}
+      >
+        <TopSpacer height={props.topSpacing} />
+        <Box
+          sx={{
+            position: "sticky",
+            top: topSpacing,
+            height: `calc(100dvh - ${topSpacing})`,
+            display: "flex",
+            flexDirection: "column",
+          }}
+        >
+          <Box sx={{ width: NAV_WIDTH, flex: 1, minHeight: 0 }}>
+            {props.children}
+          </Box>
+          <BottomSpacer height={props.bottomSpacing} />
+        </Box>
       </Box>
-      <BottomSpacer height={props.bottomSpacing} />
     </Box>
   );
 }
@@ -476,8 +502,8 @@ type PrimaryNavProps = {
     event: MouseEvent,
   ) => void;
   /**
-   * Height above navigation, in pixels or any CSS length. Defaults to the MUI
-   * Toolbar height, which changes with screen size; a custom value does not.
+   * Height above navigation, in pixels or any CSS length. Defaults to 48px,
+   * the height of `Navbar`.
    */
   topSpacing?: number | string;
   /** Height below drawer content and pinned footer, in pixels or any CSS length. */
@@ -588,12 +614,13 @@ function toCssLength(value: number | string) {
 }
 
 function TopSpacer({ height }: { height?: number | string }) {
-  if (height === undefined) return <Toolbar />;
-  // A plain Box, because Toolbar's min-height media queries override sx.
   return (
     <Box
       aria-hidden="true"
-      sx={{ height: toCssLength(height), flexShrink: 0 }}
+      sx={{
+        height: toCssLength(height ?? DEFAULT_TOP_SPACING),
+        flexShrink: 0,
+      }}
     />
   );
 }

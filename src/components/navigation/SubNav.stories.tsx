@@ -346,7 +346,7 @@ export const InSidebarNav: Story = {
     ...SidebarNavStories.WithSubNav.parameters,
     fullBleed: true,
     docs: {
-      story: { height: "600px" },
+      story: { inline: false, height: "600px" },
       description: {
         story:
           "The same story as [SidebarNav › With Sub Nav](?path=/story/components-navigation-sidebarnav--with-sub-nav), shown here for reference. Each SidebarNav item's `subNav` takes the same props as SubNav, except `onBack` and `titleEndSlot`, which SidebarNav supplies.",
