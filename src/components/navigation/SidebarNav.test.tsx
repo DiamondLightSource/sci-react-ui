@@ -11,6 +11,7 @@ import {
   MemoryRouter,
   NavLink,
   RouterProvider,
+  useLocation,
 } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import useMediaQuery from "@mui/material/useMediaQuery";
@@ -395,12 +396,7 @@ describe("SidebarNav", () => {
     };
 
     type Selection =
-      | "general"
-      | "permissions"
-      | "detector"
-      | "acquisition"
-      | "analysis"
-      | "none";
+      "general" | "permissions" | "detector" | "acquisition" | "none";
 
     function buildNavigation(selected: Selection = "none"): Navigation {
       return [
@@ -454,8 +450,6 @@ describe("SidebarNav", () => {
             {
               label: "Analysis",
               icon: <div />,
-              linkProps: { component: NavLink, to: "/analysis" },
-              selected: selected === "analysis",
               subNav: analysisSubNav,
             },
           ],
@@ -533,7 +527,7 @@ describe("SidebarNav", () => {
       it("shows no panel when no item with a subNav is selected", () => {
         renderHarness();
 
-        expect(screen.getByRole("button", { name: "Setup" })).toBeVisible();
+        expect(screen.getByRole("link", { name: "Setup" })).toBeVisible();
         expect(panelHeading("Setup")).not.toBeInTheDocument();
       });
 
@@ -544,7 +538,7 @@ describe("SidebarNav", () => {
         expect(
           screen.getByRole("navigation", { name: "Setup navigation" }),
         ).toBeVisible();
-        expect(screen.getByRole("button", { name: "Setup" })).toHaveClass(
+        expect(screen.getByRole("link", { name: "Setup" })).toHaveClass(
           "Mui-selected",
         );
       });
@@ -553,7 +547,7 @@ describe("SidebarNav", () => {
         const user = userEvent.setup();
         renderHarness();
 
-        await user.click(screen.getByRole("button", { name: "Setup" }));
+        await user.click(screen.getByRole("link", { name: "Setup" }));
 
         expect(panelHeading("Setup")).toBeVisible();
         expect(screen.getByRole("link", { name: "General" })).toBeVisible();
@@ -576,7 +570,7 @@ describe("SidebarNav", () => {
         await user.click(screen.getByRole("link", { name: "Acquisition" }));
 
         expect(panelHeading("Setup")).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Setup" })).not.toHaveClass(
+        expect(screen.getByRole("link", { name: "Setup" })).not.toHaveClass(
           "Mui-selected",
         );
       });
@@ -650,7 +644,7 @@ describe("SidebarNav", () => {
         await user.click(
           screen.getByRole("button", { name: "Collapse Setup navigation" }),
         );
-        await user.click(screen.getByRole("button", { name: "Setup" }));
+        await user.click(screen.getByRole("link", { name: "Setup" }));
 
         expect(panelHeading("Setup")).toBeVisible();
       });
@@ -674,31 +668,40 @@ describe("SidebarNav", () => {
         const acquisition = screen.getByRole("link", { name: "Acquisition" });
         expect(acquisition).toHaveClass("Mui-selected");
 
-        await user.click(screen.getByRole("button", { name: "Setup" }));
+        await user.click(screen.getByRole("link", { name: "Setup" }));
 
-        expect(screen.getByRole("button", { name: "Setup" })).toHaveClass(
+        expect(screen.getByRole("link", { name: "Setup" })).toHaveClass(
           "Mui-selected",
         );
         expect(acquisition).not.toHaveClass("Mui-selected");
       });
 
-      it("drops a router link's active highlight while another item's panel is shown", async () => {
+      it("goes to the first page in an item's panel when the item is clicked", async () => {
         const user = userEvent.setup();
         renderHarness({}, "/acq");
         const acquisition = screen.getByRole("link", { name: "Acquisition" });
-        const unselected = getComputedStyle(
-          screen.getByRole("link", { name: "Analysis" }),
-        ).backgroundColor;
         expect(acquisition).toHaveClass("active");
-        expect(getComputedStyle(acquisition).backgroundColor).not.toBe(
-          unselected,
+
+        await user.click(screen.getByRole("link", { name: "Setup" }));
+
+        expect(acquisition).not.toHaveClass("active");
+        expect(screen.getByRole("link", { name: "General" })).toHaveClass(
+          "active",
         );
+        expect(panelHeading("Setup")).toBeVisible();
+      });
 
-        await user.click(screen.getByRole("button", { name: "Setup" }));
+      it("links an item to the first link in its panel", () => {
+        renderHarness();
 
-        expect(acquisition).toHaveClass("active");
-        expect(getComputedStyle(acquisition).backgroundColor).toBe(unselected);
-        expect(acquisition).toHaveAttribute("aria-current", "page");
+        expect(screen.getByRole("link", { name: "Setup" })).toHaveAttribute(
+          "href",
+          "/setup/general",
+        );
+        expect(screen.getByRole("link", { name: "Analysis" })).toHaveAttribute(
+          "href",
+          "/analysis/runs",
+        );
       });
 
       it("closes the panel when the selection is cleared", () => {
@@ -707,7 +710,7 @@ describe("SidebarNav", () => {
         rerenderWith({ selected: "none" });
 
         expect(panelHeading("Setup")).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Setup" })).not.toHaveClass(
+        expect(screen.getByRole("link", { name: "Setup" })).not.toHaveClass(
           "Mui-selected",
         );
       });
@@ -771,7 +774,7 @@ describe("SidebarNav", () => {
           "aria-current",
           "true",
         );
-        expect(screen.getByRole("button", { name: "Setup" })).toHaveAttribute(
+        expect(screen.getByRole("link", { name: "Setup" })).toHaveAttribute(
           "aria-current",
           "true",
         );
@@ -819,6 +822,108 @@ describe("SidebarNav", () => {
           screen.queryByRole("button", { name: "Collapse Setup navigation" }),
         ).not.toBeInTheDocument();
       });
+      it("keeps an item whose panel has no links a button that opens it in place", async () => {
+        const user = userEvent.setup();
+        const navigation: Navigation = [
+          {
+            navItems: [
+              {
+                label: "Acquisition",
+                icon: <div />,
+                linkProps: { component: NavLink, to: "/acq" },
+              },
+              {
+                label: "Tools",
+                icon: <div />,
+                subNav: {
+                  title: "Tools",
+                  groups: [{ items: [{ label: "Calculator" }] }],
+                },
+              },
+            ],
+          },
+        ];
+        render(
+          addProviders(
+            <MemoryRouter initialEntries={["/acq"]}>
+              <SidebarNav navigation={navigation} open setOpen={vi.fn()} />
+            </MemoryRouter>,
+          ),
+        );
+        const acquisition = screen.getByRole("link", { name: "Acquisition" });
+        const unselected = getComputedStyle(
+          screen.getByRole("button", { name: "Tools" }),
+        ).backgroundColor;
+        expect(getComputedStyle(acquisition).backgroundColor).not.toBe(
+          unselected,
+        );
+
+        await user.click(screen.getByRole("button", { name: "Tools" }));
+
+        expect(panelHeading("Tools")).toBeVisible();
+        expect(acquisition).toHaveClass("active");
+        expect(getComputedStyle(acquisition).backgroundColor).toBe(unselected);
+        expect(acquisition).toHaveAttribute("aria-current", "page");
+      });
+
+      it("keeps marking an item that holds the current page as the route changes", async () => {
+        const user = userEvent.setup();
+        function RoutedHarness() {
+          const { pathname } = useLocation();
+          const page = (label: string, to: string) => ({
+            label,
+            linkProps: { component: NavLink, to },
+            selected: pathname === to,
+          });
+          return (
+            <SidebarNav
+              navigation={[
+                {
+                  navItems: [
+                    { icon: <div />, ...page("Acquisition", "/acq") },
+                    {
+                      label: "Setup",
+                      icon: <div />,
+                      subNav: {
+                        title: "Setup",
+                        groups: [
+                          {
+                            items: [
+                              page("General", "/setup/general"),
+                              page("Permissions", "/setup/permissions"),
+                            ],
+                          },
+                        ],
+                      },
+                    },
+                  ],
+                },
+              ]}
+              open
+              setOpen={vi.fn()}
+            />
+          );
+        }
+        render(
+          addProviders(
+            <MemoryRouter initialEntries={["/acq"]}>
+              <RoutedHarness />
+            </MemoryRouter>,
+          ),
+        );
+        const setup = screen.getByRole("link", { name: "Setup" });
+        expect(setup).not.toHaveAttribute("aria-current");
+
+        await user.click(setup);
+        expect(screen.getByRole("link", { name: "General" })).toHaveClass(
+          "Mui-selected",
+        );
+        expect(setup).toHaveAttribute("aria-current", "true");
+
+        await user.click(screen.getByRole("link", { name: "Permissions" }));
+        expect(setup).not.toHaveClass("active");
+        expect(setup).toHaveAttribute("aria-current", "true");
+      });
     });
 
     describe("Mobile layout", () => {
@@ -835,11 +940,16 @@ describe("SidebarNav", () => {
         expect(panelHeading("Setup")).not.toBeInTheDocument();
       });
 
-      it("opens at the sidebar when a sidebar item with a panel is itself selected", () => {
-        renderHarness({ selected: "analysis" });
+      it("only drills into a panel when its item is tapped, without changing page", async () => {
+        const user = userEvent.setup();
+        renderHarness({ selected: "acquisition" }, "/acq");
 
-        expect(screen.getByRole("link", { name: "Analysis" })).toBeVisible();
-        expect(panelHeading("Analysis")).not.toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Setup" }));
+
+        expect(panelHeading("Setup")).toBeVisible();
+        expect(screen.getByRole("link", { name: "General" })).not.toHaveClass(
+          "active",
+        );
       });
 
       it("opens straight into the panel when the current page is inside it", async () => {
@@ -1015,7 +1125,7 @@ describe("SidebarNav", () => {
         await waitFor(() =>
           expect(window.history.state?.sidebarNavSubNavOpen).toBeFalsy(),
         );
-        expect(screen.getByRole("button", { name: "Setup" })).toBeVisible();
+        expect(screen.getByRole("link", { name: "Setup" })).toBeVisible();
         expect(panelHeading("Setup")).toBeVisible();
       });
 

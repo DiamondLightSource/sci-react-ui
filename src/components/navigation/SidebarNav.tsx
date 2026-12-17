@@ -14,6 +14,7 @@ import { useTheme, Theme } from "@mui/material/styles";
 import {
   Fragment,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type MouseEvent,
@@ -46,14 +47,15 @@ type NavItemGroup = {
 type SubNavDefinition = Omit<SubNavProps, "onBack" | "titleEndSlot">;
 
 /**
- * A sidebar item. It needs `linkProps`, `subNav` or both: an item with only
- * `subNav` opens its panel without navigating.
+ * A sidebar item. It has either `linkProps` or a `subNav`, never both: an item
+ * with a `subNav` opens its panel, and on desktop also goes to the first page
+ * in it. It is selected through the items in its panel.
  */
-type NavItemDefinition = NavItem & {
+type NavItemDefinition = Omit<NavItem, "linkProps" | "selected"> & {
   icon: NonNullable<NavItem["icon"]>;
 } & (
-    | { linkProps: NavItemLinkProps; subNav?: SubNavDefinition }
-    | { linkProps?: NavItemLinkProps; subNav: SubNavDefinition }
+    | { linkProps: NavItemLinkProps; selected?: boolean; subNav?: never }
+    | { subNav: SubNavDefinition; linkProps?: never; selected?: never }
   );
 
 const getPrimaryNavWidth = (open: boolean) =>
@@ -122,6 +124,18 @@ type ItemKey = string;
 
 const itemKey = (groupIndex: number, itemIndex: number): ItemKey =>
   `${groupIndex}-${itemIndex}`;
+
+/** The first link in a panel, in the order the panel lists its items. */
+function firstLink(subNav: SubNavDefinition) {
+  for (const group of subNav.groups) {
+    for (const item of group.items) {
+      if (item.linkProps) return item.linkProps;
+      const child = item.children?.find((child) => child.linkProps);
+      if (child) return child.linkProps;
+    }
+  }
+  return undefined;
+}
 
 function hasSelectedDescendant(item: NavItemDefinition) {
   return !!item.subNav?.groups.some((group) =>
@@ -727,6 +741,30 @@ interface PrimaryNavItemProps {
 function PrimaryNavItem(props: PrimaryNavItemProps) {
   const item = props.definition;
   const open = props.sidebarOpen;
+  const theme = useTheme();
+  // On mobile the menu covers the page, so an item with a `subNav` only
+  // drills into its panel, and the page changes once a page in it is chosen.
+  const desktopLayout = useMediaQuery(theme.breakpoints.up("sm"));
+  const linkProps =
+    item.linkProps ?? (desktopLayout ? firstLink(item.subNav) : undefined);
+  const ariaCurrent = item.selected
+    ? "page"
+    : hasSelectedDescendant(item)
+      ? "true"
+      : undefined;
+
+  // On desktop an item with a `subNav` links to the first page in its panel.
+  // A router NavLink sets its own aria-current, only while its route matches,
+  // which would hide that the item holds the current page whenever another
+  // page in the panel is open. Setting it after each commit keeps this item's
+  // value.
+  const buttonRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = buttonRef.current;
+    if (!item.subNav || !element) return;
+    if (ariaCurrent) element.setAttribute("aria-current", ariaCurrent);
+    else element.removeAttribute("aria-current");
+  });
   const icon = (
     <ListItemIcon
       sx={{
@@ -745,16 +783,11 @@ function PrimaryNavItem(props: PrimaryNavItemProps) {
   return (
     <ListItem disablePadding sx={{ mb: 0.5 }}>
       <ListItemButton
-        {...item.linkProps}
+        {...linkProps}
         onClick={props.onClick}
+        ref={buttonRef}
         selected={props.selected}
-        aria-current={
-          item.selected
-            ? "page"
-            : hasSelectedDescendant(item)
-              ? "true"
-              : undefined
-        }
+        aria-current={ariaCurrent}
         {...{ [ITEM_KEY_ATTRIBUTE]: props.itemKey }}
         sx={{
           p: 1,

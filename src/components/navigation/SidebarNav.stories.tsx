@@ -17,7 +17,12 @@ import { Logo } from "../controls/Logo";
 import { ColourSchemeButton } from "../controls/ColourSchemeButton";
 import { User } from "../controls/User";
 import { Navbar } from "./Navbar";
-import { NavLink, MemoryRouter, useLocation } from "react-router-dom";
+import {
+  NavLink,
+  MemoryRouter,
+  useLocation,
+  type NavLinkProps,
+} from "react-router-dom";
 import { LucideIcon } from "../datadisplay/Icons";
 import {
   Briefcase,
@@ -63,7 +68,7 @@ const meta: Meta<typeof SidebarNav> = {
 
 **Using SubNav**
 - Give \`subNav\` only to the sidebar items that have their own sub-navigation. Most items can have none.
-- An item with a \`subNav\` needs no \`linkProps\`: clicking it opens its panel without navigating.
+- A sidebar item has either \`linkProps\` or a \`subNav\`, never both: clicking an item with a \`subNav\` opens its panel and, on desktop, goes to the first page in it. On mobile it only drills into the panel, because the menu covers the page. Make that first link a page inside the app: a plain \`href\` to another site would take the user out of it. If the section needs a landing page of its own, make it the first item in the panel, for example "Overview", as Analysis does in these stories.
 - The active sidebar item is the one that is \`selected\`, or that holds a \`selected\` item, so a deep link opens the right panel. A click switches panels straight away. With React Router, set \`selected\` from the current location, as these stories do. Only one sidebar item is highlighted: while a panel is shown, its item is, and the current page keeps \`aria-current\` for screen readers.
 - Use the panel's own \`beforeNavSlot\`/\`afterNavSlot\`/\`footerSlot\` for content like search or quick actions, rather than reaching into its internals.`,
       },
@@ -493,6 +498,13 @@ export const WithAppBar: Story = {
   },
 };
 
+// A plain NavLink is also active on every page below its path, which would
+// highlight "Overview" alongside the run that is open.
+const ExactNavLink = React.forwardRef<HTMLAnchorElement, NavLinkProps>(
+  (props, ref) => <NavLink ref={ref} end {...props} />,
+);
+ExactNavLink.displayName = "ExactNavLink";
+
 /**
  * A three-level navigation tree. `selected` comes from the current route, the
  * way an app using React Router would set it, so the matching panel opens on
@@ -553,11 +565,18 @@ function useSubNavNavigation(): Navigation {
         {
           label: "Analysis",
           icon: <LucideIcon icon={ChartLine} />,
-          linkProps: link("/analysis"),
-          selected: at("/analysis"),
           subNav: {
             title: "Analysis",
             groups: [
+              {
+                items: [
+                  {
+                    label: "Overview",
+                    linkProps: { to: "/analysis", component: ExactNavLink },
+                    selected: at("/analysis"),
+                  },
+                ],
+              },
               {
                 subheader: "Recent",
                 items: [
@@ -651,7 +670,7 @@ export const WithSubNav: Story = {
     docs: {
       description: {
         story:
-          '"Setup" and "Analysis" have a `subNav`; "Acquisition" and "Organisation" don\'t. The story starts on "General", so the Setup panel is open. Clicking a sidebar item switches panels, or closes the panel for an item without one. Collapse the panel with the button beside its title; the app then shows a `SubNavExpandButton` beside the page title to open it again, and focus moves between the two buttons. On a mobile viewport, choosing "Setup" drills into its panel instead, with a back arrow to return; because the story starts on "General", the menu opens straight into the Setup panel.',
+          '"Setup" and "Analysis" have a `subNav`; "Acquisition" and "Organisation" don\'t. The story starts on "General", so the Setup panel is open. Clicking "Setup" or "Analysis" opens its panel and goes to the first page in it; clicking an item without a panel closes the panel. Collapse the panel with the button beside its title; the app then shows a `SubNavExpandButton` beside the page title to open it again, and focus moves between the two buttons. On a mobile viewport, choosing "Setup" only drills into its panel, with a back arrow to return; because the story starts on "General", the menu opens straight into the Setup panel.',
       },
     },
   },
