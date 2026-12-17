@@ -51,26 +51,21 @@ const meta: Meta<typeof SidebarNav> = {
     fullBleed: true,
     docs: {
       description: {
-        component: `A collapsing/expanding sidebar for your app's primary navigation, with an optional contextual secondary panel alongside it.
+        component: `Primary navigation for your app, with an optional secondary panel beside it. Your layout should fill the viewport: the drawers are as tall as the screen.
 
-- **\`topSpacing\`/\`bottomSpacing\`**: the space above and below the drawers/panels. \`topSpacing\` defaults to 48px, the height of \`Navbar\`, to leave room for a fixed app bar; set \`topSpacing={0}\` if there's no app bar, or content is pushed down by an empty gap.
-- **Layout**: SidebarNav expects your layout to fill the viewport. Its drawer and panel are as tall as the screen, not as the element around them.
-- **\`navigation\`** describes the navigation tree, up to three levels deep: sidebar items, then each item's \`subNav\` panel, then one level of \`children\` under the panel's items.
-- **Without any \`subNav\`**: renders the primary drawer alone. For normal screen sizes, the implementation uses MUI's permanent drawer toggling between two widths, showing either icon and text or just icon. For smaller screens, we use the temporary variant instead.
-- **With \`subNav\`**: SidebarNav shows the panel of the active sidebar item. On desktop the panel sits beside the sidebar. Pass \`subNavCollapsed\`/\`setSubNavCollapsed\` to give it a collapse button, and render a \`SubNavExpandButton\` in your content (for example beside the page title) while it's collapsed; without them the panel stays open. On mobile only one drawer is visible at a time: choosing an item with a \`subNav\` drills into its panel, and the back arrow or the device back action returns to the sidebar. Opening the menu while on a page inside a panel goes straight to that panel.
+- **\`navigation\`**: the tree, up to three levels deep: sidebar items, each item's \`subNav\` panel, and \`children\` under the panel's items.
+- **\`topSpacing\`**: defaults to 48px, the height of \`Navbar\`. Set it to \`0\` with no app bar.
+- **\`showMenuButton\`**: a show/hide button for apps without an app bar. On mobile the app still needs its own.
 
-- **\`showMenuButton\`**: adds a show/hide button at the top of the sidebar, for apps without an app bar. On mobile the closed drawer can't hold it, so the app still needs its own button there (these stories show one on mobile only).
+**With an AppBar**
+- Give it \`position="fixed"\` and a \`zIndex\` above \`theme.zIndex.drawer\`, or the drawer is drawn over it.
+- Set \`topSpacing\` only if it isn't 48px high.
+- Wire its menu button to toggle \`open\`, as in \`WithAppBar\`.
 
-**Using an AppBar**
-- Render your \`AppBar\` as a sibling of SidebarNav, with \`position="fixed"\` and a \`zIndex\` above \`theme.zIndex.drawer\` — MUI wants to draw a Drawer above everything else otherwise.
-- Leave \`topSpacing\` unset so SidebarNav's drawers/panels line up below a \`Navbar\`, or set it to your app bar's height if it differs.
-- Wire the AppBar's own menu button to toggle \`open\`, as shown in \`WithAppBar\`.
-
-**Using SubNav**
-- Give \`subNav\` only to the sidebar items that have their own sub-navigation. Most items can have none.
-- A sidebar item has either \`linkProps\` or a \`subNav\`, never both: clicking an item with a \`subNav\` opens its panel and, on desktop, goes to the first page in it. On mobile it only drills into the panel, because the menu covers the page. Make that first link a page inside the app: a plain \`href\` to another site would take the user out of it. If the section needs a landing page of its own, make it the first item in the panel, for example "Overview", as Analysis does in these stories.
-- The active sidebar item is the one that is \`selected\`, or that holds a \`selected\` item, so a deep link opens the right panel. A click switches panels straight away. With React Router, set \`selected\` from the current location, as these stories do. Only one sidebar item is highlighted: while a panel is shown, its item is, and the current page keeps \`aria-current\` for screen readers.
-- Use the panel's own \`beforeNavSlot\`/\`afterNavSlot\`/\`footerSlot\` for content like search or quick actions, rather than reaching into its internals.`,
+**With SubNav**
+- An item has \`linkProps\` or a \`subNav\`, not both. Clicking a \`subNav\` item opens its panel, and on desktop goes to its first page, such as an "Overview".
+- Set \`selected\` from the current route, so the right panel opens.
+- \`setSubNavCollapsed\` adds a collapse button; show a \`SubNavExpandButton\` while collapsed.`,
       },
       // In an iframe, not inline: the drawer and panel are as tall as the
       // viewport, and inline that is the whole browser window, not 600px.
@@ -492,7 +487,7 @@ export const WithAppBar: Story = {
     docs: {
       description: {
         story:
-          "MUI wants to draw a Drawer above everything, so in this example the Navbar's zIndex is increased. Clicking the menu icon toggles the sidebar open and closed. By default the drawer leaves a 48px space at the top for the Navbar; set `topSpacing` to change it, or `topSpacing={0}` when there's no app bar.",
+          "The `Navbar`'s `zIndex` is raised above the drawer, and its menu button toggles the sidebar.",
       },
     },
   },
@@ -670,7 +665,7 @@ export const WithSubNav: Story = {
     docs: {
       description: {
         story:
-          '"Setup" and "Analysis" have a `subNav`; "Acquisition" and "Organisation" don\'t. The story starts on "General", so the Setup panel is open. Clicking "Setup" or "Analysis" opens its panel and goes to the first page in it; clicking an item without a panel closes the panel. Collapse the panel with the button beside its title; the app then shows a `SubNavExpandButton` beside the page title to open it again, and focus moves between the two buttons. On a mobile viewport, choosing "Setup" only drills into its panel, with a back arrow to return; because the story starts on "General", the menu opens straight into the Setup panel.',
+          '"Setup" and "Analysis" have a `subNav`; "Acquisition" and "Organisation" don\'t. The story starts on "General", so the Setup panel is open. Collapse the panel with the button beside its title, and open it again with the `SubNavExpandButton` beside the page title. At a phone width, the menu opens straight into the Setup panel.',
       },
     },
   },
