@@ -31,6 +31,7 @@
 ### Fixed
 
 - `SidebarNav` is now exported from the `navigation` entry point.
+- `DataCard` is now a client component.
 
 ## [v0.8.0] - 2026-11-02
 
