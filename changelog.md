@@ -9,6 +9,9 @@
 - `DiamondDSIntegrations.mrtRowIntent(intent)` returns row `sx` that tints an MRT row with the intent's subtle container colour.
 - `DiamondDSIntegrations.skipWhileSkeleton(callback)` wraps an MRT row/cell/checkbox props callback so it is skipped while skeleton rows show.
 - _SidebarNav_ `topSpacing` and `bottomSpacing` props set the space above the navigation and below the pinned footer. Without them, the default Toolbar-height spacer stays.
+- _SubNav_: a secondary navigation panel with a title, grouped or expandable items, and `beforeNavSlot`, `afterNavSlot`, `footerSlot` and `titleEndSlot`. Exported from the main and `navigation` entry points. Selected items set `aria-current`, in _SubNav_ and _SidebarNav_.
+- _SidebarNav_ items take a `subNav`, so `navigation` describes up to three levels. _SidebarNav_ shows the panel of the selected item: beside the sidebar on desktop, or as a drill-down with a back button on mobile, where the menu opens straight into the panel when the current page is inside it. With `subNavCollapsed`/`setSubNavCollapsed` the desktop panel gets a collapse button, and the new `SubNavExpandButton` goes in your content to open it again.
+- _SidebarNav_ `showMenuButton` adds a show/hide button at the top of the sidebar on desktop, for apps without an app bar.
 - Exported Lucide-based icons (`HomeIcon`, `SettingsIcon` and others), `LucideIcon` and the `iconSizes` scale. Icons remain tree-shakeable.
 - React 19 support: the `react` peer range is now `^18.3.1 || ^19.0.0`.
 
