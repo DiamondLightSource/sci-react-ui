@@ -9,8 +9,15 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 25
+    open-pull-requests-limit: 10
     groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
       github-artifacts:
         patterns:
           - actions/*-artifact
@@ -22,21 +29,56 @@ updates:
     directory: /.devcontainer
     schedule:
       interval: weekly
-    open-pull-requests-limit: 25
+    open-pull-requests-limit: 10
     groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
       minor:
         update-types:
           - minor
           - patch
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directories:
       - /
       - /dev
     schedule:
       interval: weekly
-    open-pull-requests-limit: 25
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 10
     groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+      storybook:
+        patterns:
+          - "storybook"
+          - "@storybook/*"
+          - "eslint-plugin-storybook"
+          - "@chromatic-com/storybook"
+          - "@vueless/storybook-dark-mode"
       minor:
         update-types:
           - minor
           - patch
+    ignore:
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@mui/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
