@@ -118,7 +118,7 @@
     "eslint-plugin-storybook": "10.6.2",
     "file-loader": "^6.2.0",
     "gh-pages": "^6.2.0",
-    "jsdom": "^29.1.1",
+    "jsdom": "^31.2.0",
     "keycloak-js": "^26.2.1",
     "lucide-react": "^1.35.0",
     "postcss-url": "^10.1.4",
